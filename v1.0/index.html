@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>배틀쉽 (Battleship) - 사이버 해군 전술 지휘소</title>
+  
+  <!-- SEO & Meta -->
+  <meta name="description" content="스마트폰과 PC에서 즐기는 모던 배틀쉽(Battleship) 웹 보드게임. 1기기 턴대결, 2기기 실시간 원격 연동 및 스마트 AI 지원.">
+  <meta name="theme-color" content="#070d1e">
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- Stylesheets -->
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/animations.css">
+
+  <!-- PeerJS CDN for P2P Multi-Device Connection -->
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+</head>
+<body>
+
+  <!-- Canvas for Explosion & Radar FX -->
+  <canvas id="fx-canvas"></canvas>
+
+  <div class="app-container">
+    <!-- Header -->
+    <header class="app-header">
+      <div class="brand">
+        <span class="brand-icon">⚓</span>
+        <h1 class="brand-title">BATTLESHIP</h1>
+      </div>
+      <div class="header-actions">
+        <button id="btn-tutorial" class="btn btn-small">❓ 게임 방법</button>
+        <button id="btn-audio-toggle" class="btn btn-small">🔊 SOUND</button>
+        <button id="btn-restart" class="btn btn-small btn-primary">메뉴로 ↩</button>
+      </div>
+    </header>
+
+    <!-- Main Screens Container -->
+    <main class="main-content" style="width: 100%; display: flex; justify-content: center;">
+
+      <!-- 1. Mode Select Menu Screen -->
+      <section id="screen-menu" class="screen">
+        <div class="menu-card">
+          <h2 class="menu-title">전술 지휘소 접속</h2>
+          <p class="menu-subtitle">딸과 함께 즐기는 고전 배틀쉽 함대전 보드게임</p>
+
+          <div class="mode-buttons">
+            <button id="btn-mode-pass" class="btn btn-large btn-primary">
+              📱 기기 1대 모드 (Pass & Play)
+            </button>
+            <button id="btn-mode-ai" class="btn btn-large">
+              🤖 인공지능 대전 (vs AI)
+            </button>
+            <button id="btn-mode-remote" class="btn btn-large">
+              🌐 기기 2대 실시간 연결 (Room Code)
+            </button>
+            <button id="btn-menu-tutorial" class="btn btn-large" style="margin-top: 8px;">
+              📖 초보자 가이드 & 카드 뉴스
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. Fleet Placement Screen -->
+      <section id="screen-placement" class="screen hidden">
+        <h2 id="placement-title" class="panel-title">함대 배치 단계</h2>
+        <div class="placement-layout">
+          <div class="panel">
+            <div id="placement-grid" class="grid-container"></div>
+            <div class="controls-row">
+              <button id="btn-rotate" class="btn btn-small">방향: 가로 ↔</button>
+              <button id="btn-auto-place" class="btn btn-small">자동 배치 🎲</button>
+              <button id="btn-reset-place" class="btn btn-small">초기화 ↺</button>
+            </div>
+          </div>
+
+          <div class="panel" style="min-width: 280px;">
+            <h3 class="panel-title">보유 함선 (Ship Dock)</h3>
+            <div id="ship-dock" class="ship-dock"></div>
+            <button id="btn-start-battle" class="btn btn-primary btn-large" style="margin-top: 20px;" disabled>
+              작전 시작 (Battle Start) ⚔️
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. Battle Command Screen -->
+      <section id="screen-battle" class="screen hidden">
+        <div id="turn-banner" class="turn-banner"></div>
+
+        <div class="battle-layout">
+          <!-- Targeting Radar Grid -->
+          <div class="panel radar-panel">
+            <h3 class="panel-title">🎯 적군 타격 레이더 (Target Radar)</h3>
+            <div id="target-grid" class="grid-container"></div>
+            <div id="opp-fleet-status" style="width: 100%; margin-top: 10px;"></div>
+          </div>
+
+          <!-- My Fleet Grid -->
+          <div class="panel">
+            <h3 class="panel-title">🛡️ 아군 함대 진지 (My Fleet)</h3>
+            <div id="player-grid" class="grid-container"></div>
+            <div id="my-fleet-status" style="width: 100%; margin-top: 10px;"></div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- Privacy Overlay for Pass & Play Turn Switch -->
+  <div id="privacy-overlay" class="overlay-screen hidden"></div>
+
+  <!-- Remote P2P Room Modal -->
+  <div id="modal-remote" class="overlay-screen hidden">
+    <div class="overlay-card">
+      <h2>🌐 2기기 실시간 원격 연결</h2>
+      <p class="sub-text">방을 만들거나 6자리 방 코드로 접속하세요.</p>
+
+      <div style="display: flex; flex-direction: column; gap: 12px; margin-bottom: 20px;">
+        <button id="btn-create-room" class="btn btn-primary">새 방 만들기 (Create Room)</button>
+        <div style="display: flex; gap: 8px; margin-top: 10px;">
+          <input id="input-room-code" type="text" placeholder="6자리 방 코드" maxlength="6" 
+                 style="padding: 12px; border-radius: 10px; border: 1px solid var(--border-cyan); background: rgba(0,0,0,0.5); color: #fff; text-align: center; text-transform: uppercase; width: 100%; font-size: 1.1rem; letter-spacing: 2px;">
+          <button id="btn-join-room" class="btn btn-primary">접속</button>
+        </div>
+      </div>
+
+      <div id="remote-status"></div>
+
+      <button id="btn-close-remote" class="btn btn-small" style="margin-top: 20px;">닫기</button>
+    </div>
+  </div>
+
+  <!-- Game Over Modal with Answer Sheet Review Button -->
+  <div id="modal-gameover" class="overlay-screen hidden">
+    <div class="overlay-card glow-box">
+      <div class="overlay-icon">🎖️</div>
+      <h2 id="gameover-winner">축하합니다!</h2>
+      <p id="gameover-desc" class="sub-text">모든 적 전함을 성공적으로 격침시켰습니다.</p>
+      
+      <div style="display: flex; flex-direction: column; gap: 10px; margin-top: 16px;">
+        <button id="btn-view-answers" class="btn btn-primary btn-large">📋 정답 확인 (적 함대 전채 배치 보기)</button>
+        <button onclick="window.game.backToMenu()" class="btn btn-large">메인 메뉴로 돌아가기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Final Answer Sheet Review Overlay -->
+  <div id="modal-answer-sheet" class="overlay-screen hidden">
+    <div class="overlay-card glow-box" style="max-width: 580px;">
+      <h2>📋 최종 게임 결과 & 정답 배치표</h2>
+      <p class="sub-text">상대방의 실제 함대 위치와 나의 공격 명중/빗나감 기록입니다.</p>
+
+      <div style="display: flex; flex-direction: column; align-items: center; gap: 16px;">
+        <div class="panel">
+          <h3 class="panel-title">🗺️ 적 함대 실제 정답 보드 (Answer Sheet)</h3>
+          <div id="answer-grid" class="grid-container"></div>
+        </div>
+      </div>
+
+      <button id="btn-close-answer" class="btn btn-primary btn-large" style="margin-top: 20px;">확인 완료</button>
+    </div>
+  </div>
+
+  <!-- Card News Tutorial Modal -->
+  <div id="modal-tutorial" class="overlay-screen hidden">
+    <div class="overlay-card glow-box" style="max-width: 520px;">
+      <div class="tutorial-header">
+        <span class="tutorial-badge">CARD NEWS</span>
+        <h2 id="tutorial-title">게임 방법 & 규칙</h2>
+      </div>
+
+      <div class="tutorial-body">
+        <div id="tutorial-slide-container"></div>
+      </div>
+
+      <div class="tutorial-nav">
+        <button id="btn-tut-prev" class="btn btn-small">◀ 이전</button>
+        <div id="tutorial-dots" class="tutorial-dots"></div>
+        <button id="btn-tut-next" class="btn btn-small btn-primary">다음 ▶</button>
+      </div>
+
+      <button id="btn-close-tutorial" class="btn btn-small" style="margin-top: 16px; width: 100%;">닫기 ✕</button>
+    </div>
+  </div>
+
+  <!-- Main Game Script Module -->
+  <script type="module" src="js/game.js"></script>
+</body>
+</html>

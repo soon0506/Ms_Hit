@@ -1,0 +1,73 @@
+/* Animations & Keyframes for Battleship Modern UI */
+
+/* Peg Pop In Animation */
+@keyframes pegPopIn {
+  0% {
+    transform: scale(0);
+    opacity: 0;
+  }
+  70% {
+    transform: scale(1.3);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+/* Radar Light Sweep Animation */
+@keyframes radarSweep {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+/* Fire Flicker Effect */
+@keyframes fireFlicker {
+  0%, 100% {
+    transform: scale(1);
+    filter: drop-shadow(0 0 5px #ff3300);
+  }
+  50% {
+    transform: scale(1.15);
+    filter: drop-shadow(0 0 15px #ffb700);
+  }
+}
+
+/* Water Splash Ripple */
+@keyframes splashRipple {
+  0% {
+    transform: scale(0.6);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1.4);
+    opacity: 0;
+  }
+}
+
+/* Glass Card Entrance Fade Scale */
+@keyframes cardFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(20px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* Glowing Neon Button Pulsing */
+@keyframes neonGlow {
+  0%, 100% {
+    box-shadow: 0 0 12px rgba(0, 243, 255, 0.4), 0 0 25px rgba(0, 243, 255, 0.2);
+  }
+  50% {
+    box-shadow: 0 0 20px rgba(0, 243, 255, 0.8), 0 0 40px rgba(0, 243, 255, 0.5);
+  }
+}

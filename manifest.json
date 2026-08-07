@@ -1,0 +1,18 @@
+{
+  "name": "배틀쉽 (Battleship) - 사이버 해군 전술 지휘소",
+  "short_name": "배틀쉽",
+  "description": "스마트폰과 PC에서 즐기는 모던 배틀쉽 웹 보드게임. 1기기 턴대결, 2기기 실시간 원격 연동 및 스마트 AI 지원.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#070d1e",
+  "theme_color": "#070d1e",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%23070d1e'/><text y='.9em' font-size='80'>⚓</text></svg>",
+      "sizes": "192x192 512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

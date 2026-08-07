@@ -1,0 +1,1962 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>배틀쉽 (Battleship) v1.5 - 사이버 해군 전술 지휘소</title>
+  
+  <meta name="description" content="단일 HTML 오프라인/2기기 연동 배틀쉽 v1.5. 모바일 탭 포커스 뷰, 2단계 정밀 조준, WebRTC 2기기 룸코드 대전 지원.">
+  <meta name="theme-color" content="#070d1e">
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- PeerJS CDN for WebRTC 2-Device P2P Multiplayer -->
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+
+  <style>
+    /* Battleship v1.5 Integrated Modern CSS Design Token System */
+    :root {
+      --bg-dark: #070d1e;
+      --bg-card: rgba(14, 25, 52, 0.88);
+      --border-cyan: rgba(0, 243, 255, 0.35);
+      --neon-cyan: #00f3ff;
+      --neon-green: #00ff9d;
+      --neon-amber: #ffb700;
+      --neon-red: #ff0055;
+      --text-main: #f0f6fc;
+      --text-muted: #8b949e;
+      --font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --cell-size: clamp(36px, 9.5vw, 54px);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    body {
+      background-color: var(--bg-dark);
+      background-image: 
+        radial-gradient(circle at 50% 20%, rgba(0, 243, 255, 0.1) 0%, transparent 65%),
+        linear-gradient(180deg, #070d1e 0%, #03060d 100%);
+      color: var(--text-main);
+      font-family: var(--font-family);
+      min-height: 100vh;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    #fx-canvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      z-index: 999;
+    }
+
+    .app-container {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+    }
+
+    .app-header {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 16px;
+      background: var(--bg-card);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border-cyan);
+      border-radius: 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .brand-icon {
+      font-size: 1.6rem;
+      filter: drop-shadow(0 0 8px var(--neon-cyan));
+    }
+
+    .brand-title {
+      font-size: 1.4rem;
+      font-weight: 800;
+      letter-spacing: 1px;
+      background: linear-gradient(135deg, var(--neon-cyan), var(--neon-green));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .v15-badge {
+      background: var(--neon-green);
+      color: #000;
+      font-size: 0.65rem;
+      font-weight: 800;
+      padding: 2px 6px;
+      border-radius: 6px;
+      vertical-align: middle;
+      margin-left: 6px;
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .screen {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      animation: cardFadeIn 0.35s ease-out;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .menu-card {
+      width: 100%;
+      max-width: 480px;
+      padding: 28px 20px;
+      background: var(--bg-card);
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--border-cyan);
+      border-radius: 24px;
+      text-align: center;
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.6);
+    }
+
+    .menu-title {
+      font-size: 1.7rem;
+      margin-bottom: 6px;
+      color: var(--neon-cyan);
+    }
+
+    .menu-subtitle {
+      color: var(--text-muted);
+      font-size: 0.9rem;
+      margin-bottom: 24px;
+    }
+
+    .mode-buttons {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .btn {
+      padding: 14px 20px;
+      border-radius: 14px;
+      border: 1px solid var(--border-cyan);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text-main);
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .btn:hover {
+      background: rgba(0, 243, 255, 0.15);
+      border-color: var(--neon-cyan);
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(0, 243, 255, 0.3);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, rgba(0, 243, 255, 0.25), rgba(0, 255, 157, 0.25));
+      border-color: var(--neon-cyan);
+    }
+
+    .btn-primary:hover {
+      background: linear-gradient(135deg, rgba(0, 243, 255, 0.45), rgba(0, 255, 157, 0.45));
+      box-shadow: 0 0 20px var(--neon-cyan);
+    }
+
+    .btn-small {
+      padding: 8px 12px;
+      font-size: 0.8rem;
+    }
+
+    .btn-large {
+      padding: 16px 28px;
+      font-size: 1.05rem;
+      width: 100%;
+    }
+
+    .btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+      transform: none !important;
+      box-shadow: none !important;
+    }
+
+    .glow-btn {
+      animation: neonGlow 2s infinite;
+    }
+
+    /* Mobile Focus View Tab Bar */
+    .mobile-tab-bar {
+      display: none;
+      width: 100%;
+      max-width: 440px;
+      margin-bottom: 12px;
+      background: rgba(14, 25, 52, 0.9);
+      border: 1px solid var(--border-cyan);
+      border-radius: 30px;
+      padding: 4px;
+      gap: 4px;
+    }
+
+    .tab-btn {
+      flex: 1;
+      padding: 10px;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-weight: 700;
+      font-size: 0.85rem;
+      border-radius: 24px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .tab-btn.active {
+      background: var(--neon-cyan);
+      color: #000;
+      box-shadow: 0 0 12px var(--neon-cyan);
+    }
+
+    .placement-layout {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 20px;
+      justify-content: center;
+      width: 100%;
+      margin-top: 6px;
+    }
+
+    .panel {
+      background: var(--bg-card);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border-cyan);
+      border-radius: 20px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .panel-title {
+      font-size: 1.05rem;
+      color: var(--neon-cyan);
+      margin-bottom: 14px;
+      font-weight: 700;
+    }
+
+    .grid-container {
+      display: inline-block;
+      background: rgba(4, 9, 23, 0.85);
+      border: 2px solid var(--border-cyan);
+      border-radius: 14px;
+      padding: 6px;
+      position: relative;
+      box-shadow: inset 0 0 20px rgba(0, 243, 255, 0.1);
+    }
+
+    .grid-row {
+      display: flex;
+    }
+
+    .cell {
+      width: var(--cell-size);
+      height: var(--cell-size);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.85rem;
+      font-weight: bold;
+      position: relative;
+    }
+
+    .header-cell {
+      color: var(--neon-cyan);
+      opacity: 0.8;
+    }
+
+    .grid-cell {
+      border: 1px solid rgba(0, 243, 255, 0.14);
+      margin: 1px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    .grid-cell:hover {
+      background: rgba(0, 243, 255, 0.18);
+      border-color: var(--neon-cyan);
+    }
+
+    /* 2-Stage Precision Reticle Ring */
+    .grid-cell.selected-reticle {
+      border: 2px solid var(--neon-cyan) !important;
+      background: rgba(0, 243, 255, 0.25) !important;
+      box-shadow: 0 0 16px var(--neon-cyan);
+      animation: reticlePulse 1s infinite alternate;
+    }
+
+    .grid-cell.has-ship {
+      background: linear-gradient(135deg, rgba(16, 42, 77, 0.9), rgba(0, 243, 255, 0.25));
+      border: 1px solid var(--neon-cyan);
+      box-shadow: inset 0 0 8px rgba(0, 243, 255, 0.4);
+    }
+
+    .grid-cell.ship-bow-h { border-radius: 12px 2px 2px 12px; }
+    .grid-cell.ship-stern-h { border-radius: 2px 12px 12px 2px; }
+    .grid-cell.ship-bow-v { border-radius: 12px 12px 2px 2px; }
+    .grid-cell.ship-stern-v { border-radius: 2px 2px 12px 12px; }
+
+    .grid-cell.preview-valid {
+      background: rgba(0, 255, 157, 0.4) !important;
+      border-color: var(--neon-green) !important;
+    }
+
+    .grid-cell.preview-invalid {
+      background: rgba(255, 0, 85, 0.4) !important;
+      border-color: var(--neon-red) !important;
+    }
+
+    .peg {
+      width: 62%;
+      height: 62%;
+      border-radius: 50%;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
+      position: relative;
+      animation: pegPopIn 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+
+    .peg-red {
+      background: radial-gradient(circle at 35% 35%, #ff7777 0%, #ee0000 60%, #990000 100%);
+      border: 1px solid #ff9999;
+      box-shadow: 0 0 12px #ff2222, 0 3px 6px rgba(0, 0, 0, 0.8);
+    }
+
+    .peg-white {
+      background: radial-gradient(circle at 35% 35%, #ffffff 0%, #dddddd 60%, #aaaaaa 100%);
+      border: 1px solid #ffffff;
+      box-shadow: 0 0 8px rgba(255, 255, 255, 0.6), 0 3px 6px rgba(0, 0, 0, 0.8);
+    }
+
+    .grid-cell.ship-sunk {
+      background: rgba(255, 0, 85, 0.5) !important;
+      box-shadow: inset 0 0 15px var(--neon-red);
+    }
+
+    .ship-dock {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      width: 100%;
+      max-width: 260px;
+    }
+
+    .ship-card {
+      padding: 12px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border-cyan);
+      border-radius: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .ship-card:hover {
+      background: rgba(0, 243, 255, 0.1);
+      transform: translateX(4px);
+    }
+
+    .ship-card.selected {
+      border-color: var(--neon-cyan) !important;
+      box-shadow: 0 0 15px var(--neon-cyan);
+      background: rgba(0, 243, 255, 0.15);
+    }
+
+    .ship-card.placed {
+      opacity: 0.4;
+      cursor: default;
+    }
+
+    .controls-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 14px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .battle-layout {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 20px;
+      justify-content: center;
+      width: 100%;
+    }
+
+    .radar-panel {
+      border-color: var(--neon-cyan);
+    }
+
+    .turn-banner {
+      margin-bottom: 12px;
+      padding: 8px 18px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-cyan);
+      border-radius: 30px;
+      font-size: 1rem;
+      font-weight: 700;
+    }
+
+    .p1-turn { color: var(--neon-cyan); }
+    .p2-turn { color: var(--neon-green); }
+
+    .confirm-target-bar {
+      margin-top: 10px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: rgba(0, 0, 0, 0.4);
+      padding: 8px 16px;
+      border-radius: 12px;
+      border: 1px solid var(--neon-cyan);
+    }
+
+    .status-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      width: 100%;
+      margin-top: 8px;
+    }
+
+    .status-item {
+      padding: 6px 12px;
+      background: rgba(255, 255, 255, 0.03);
+      border-left: 4px solid var(--border-cyan);
+      border-radius: 6px;
+      font-size: 0.85rem;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .status-item.sunk {
+      opacity: 0.5;
+      text-decoration: line-through;
+      border-left-color: var(--neon-red) !important;
+    }
+
+    .overlay-screen {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      background: rgba(3, 7, 18, 0.96);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      z-index: 1000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      animation: cardFadeIn 0.3s ease-out;
+    }
+
+    .overlay-card {
+      background: var(--bg-card);
+      border: 2px solid var(--neon-cyan);
+      border-radius: 28px;
+      padding: 32px 24px;
+      max-width: 460px;
+      text-align: center;
+      box-shadow: 0 0 50px rgba(0, 243, 255, 0.3);
+    }
+
+    .overlay-icon { font-size: 3.2rem; margin-bottom: 12px; }
+    .highlight-pname { color: var(--neon-cyan); font-size: 1.25rem; }
+    .sub-text { color: var(--text-muted); font-size: 0.88rem; margin: 10px 0 20px; }
+
+    .code-box {
+      background: rgba(0, 0, 0, 0.5);
+      border: 1px solid var(--neon-cyan);
+      border-radius: 12px;
+      padding: 16px;
+      margin-top: 14px;
+    }
+
+    .code-text {
+      font-size: 2rem;
+      color: var(--neon-green);
+      letter-spacing: 4px;
+    }
+
+    .tutorial-header { margin-bottom: 16px; }
+    .tutorial-badge {
+      background: linear-gradient(135deg, var(--neon-cyan), var(--neon-green));
+      color: #000;
+      font-size: 0.75rem;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 20px;
+      letter-spacing: 1px;
+      display: inline-block;
+      margin-bottom: 6px;
+    }
+
+    .tutorial-card {
+      background: rgba(0, 0, 0, 0.4);
+      border: 1px solid var(--border-cyan);
+      border-radius: 18px;
+      padding: 20px 16px;
+      text-align: center;
+      min-height: 210px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .tut-icon { font-size: 2.8rem; margin-bottom: 10px; }
+    .tut-slide-title { font-size: 1.2rem; color: var(--neon-cyan); margin-bottom: 10px; font-weight: 700; }
+    .tut-slide-desc { font-size: 0.9rem; line-height: 1.55; color: #d0d7de; }
+
+    .tutorial-nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 16px;
+    }
+
+    .tutorial-dots { display: flex; gap: 8px; }
+    .dot {
+      width: 10px; height: 10px; border-radius: 50%;
+      background: rgba(255, 255, 255, 0.2); transition: all 0.2s ease;
+    }
+    .dot.active {
+      background: var(--neon-cyan); transform: scale(1.3);
+      box-shadow: 0 0 8px var(--neon-cyan);
+    }
+
+    /* Keyframes */
+    @keyframes pegPopIn {
+      0% { transform: scale(0); opacity: 0; }
+      70% { transform: scale(1.3); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    @keyframes cardFadeIn {
+      from { opacity: 0; transform: translateY(16px) scale(0.97); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes neonGlow {
+      0%, 100% { box-shadow: 0 0 12px rgba(0, 243, 255, 0.4); }
+      50% { box-shadow: 0 0 24px rgba(0, 243, 255, 0.8); }
+    }
+    @keyframes reticlePulse {
+      from { box-shadow: 0 0 10px var(--neon-cyan); }
+      to { box-shadow: 0 0 22px var(--neon-cyan), inset 0 0 10px var(--neon-cyan); }
+    }
+
+    /* KakaoTalk In-App Browser Warning Banner */
+    .kakaotalk-warning {
+      width: 100%;
+      background: linear-gradient(135deg, #fee500, #fada00);
+      color: #000;
+      padding: 10px 14px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      text-align: center;
+      border-radius: 12px;
+      margin-bottom: 12px;
+      box-shadow: 0 4px 14px rgba(254, 229, 0, 0.4);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    /* Responsive Rules for Mobile */
+    @media (max-width: 899px) {
+      .mobile-tab-bar { display: flex; }
+      .battle-panel-wrapper { width: 100%; }
+      .battle-panel-wrapper.mobile-hidden { display: none !important; }
+      :root { var(--cell-size): clamp(36px, 10.5vw, 46px); }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Canvas for Particle FX -->
+  <canvas id="fx-canvas"></canvas>
+
+  <div class="app-container">
+    <!-- KakaoTalk In-App Webview Warning (Auto-detected) -->
+    <div id="kakaotalk-banner" class="kakaotalk-warning hidden">
+      <span>🟡 <strong>카카오톡 인앱 브라우저 안내</strong>: 우측 하단 <strong>···</strong> ➔ <strong>[Safari/다른 브라우저로 열기]</strong>를 누르시면 100% 정상 작동합니다!</span>
+    </div>
+
+    <!-- Header -->
+    <header class="app-header">
+      <div class="brand">
+        <span class="brand-icon">⚓</span>
+        <h1 class="brand-title">BATTLESHIP <span class="v15-badge">v1.5</span></h1>
+      </div>
+      <div class="header-actions">
+        <button id="btn-tutorial" class="btn btn-small">❓ 가이드</button>
+        <button id="btn-audio-toggle" class="btn btn-small">🔊 SOUND</button>
+        <button id="btn-restart" class="btn btn-small btn-primary">메뉴 ↩</button>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="main-content" style="width: 100%; display: flex; justify-content: center;">
+
+      <!-- 1. Mode Select Menu Screen -->
+      <section id="screen-menu" class="screen">
+        <div class="menu-card">
+          <h2 class="menu-title">전술 지휘소 v1.5</h2>
+          <p class="menu-subtitle">스마트폰 & PC 단일 HTML 오프라인 배틀쉽 보드게임</p>
+
+          <div class="mode-buttons">
+            <button id="btn-mode-pass" class="btn btn-large btn-primary">
+              📱 기기 1대 보안 모드 (Pass & Play)
+            </button>
+            <button id="btn-mode-ai" class="btn btn-large">
+              🤖 인공지능 대전 (vs AI)
+            </button>
+            <button id="btn-mode-remote" class="btn btn-large">
+              🌐 기기 2대 실시간 연결 (Room Code)
+            </button>
+            <button id="btn-menu-tutorial" class="btn btn-large">
+              📖 초보자 가이드 & 카드 뉴스
+            </button>
+          </div>
+
+          <!-- Stats Summary Box -->
+          <div id="stats-box" style="margin-top: 20px; padding: 12px; background: rgba(0,0,0,0.4); border-radius: 12px; font-size: 0.85rem; color: var(--text-muted);">
+            📊 통산 대전 기록: <span id="stat-wins" style="color: var(--neon-green); font-weight: bold;">0승</span> <span id="stat-losses" style="color: var(--neon-red); font-weight: bold;">0패</span> (승률: <span id="stat-rate" style="color: var(--neon-cyan); font-weight: bold;">0%</span>)
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. Fleet Placement Screen -->
+      <section id="screen-placement" class="screen hidden">
+        <h2 id="placement-title" class="panel-title">함대 배치 단계</h2>
+        <div class="placement-layout">
+          <div class="panel">
+            <div id="placement-grid" class="grid-container"></div>
+            <div class="controls-row">
+              <button id="btn-rotate" class="btn btn-small">방향: 가로 ↔</button>
+              <button id="btn-auto-place" class="btn btn-small">자동 배치 🎲</button>
+              <button id="btn-reset-place" class="btn btn-small">초기화 ↺</button>
+            </div>
+          </div>
+
+          <div class="panel" style="min-width: 270px;">
+            <h3 class="panel-title">보유 함선 (Ship Dock)</h3>
+            <div id="ship-dock" class="ship-dock"></div>
+            <button id="btn-start-battle" class="btn btn-primary btn-large" style="margin-top: 16px;" disabled>
+              작전 시작 (Battle Start) ⚔️
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. Battle Command Screen -->
+      <section id="screen-battle" class="screen hidden">
+        <div id="turn-banner" class="turn-banner"></div>
+
+        <!-- Mobile Focus View Tab Bar -->
+        <div class="mobile-tab-bar">
+          <button id="tab-btn-radar" class="tab-btn active">🎯 적군 타격 레이더</button>
+          <button id="tab-btn-fleet" class="tab-btn">🛡️ 아군 함대 진지</button>
+        </div>
+
+        <div class="battle-layout">
+          <!-- Target Radar Panel Wrapper -->
+          <div id="wrapper-radar" class="battle-panel-wrapper">
+            <div class="panel radar-panel">
+              <h3 class="panel-title">🎯 적군 타격 레이더 (Target Radar)</h3>
+              <div id="target-grid" class="grid-container"></div>
+              
+              <!-- 2-Stage Reticle Target Bar -->
+              <div id="confirm-bar" class="confirm-target-bar hidden">
+                <span>조준: <strong id="reticle-coords" style="color: var(--neon-cyan);">A1</strong></span>
+                <button id="btn-fire-missile" class="btn btn-small btn-primary glow-btn">🚀 미사일 발사!</button>
+              </div>
+
+              <div id="opp-fleet-status" style="width: 100%; margin-top: 8px;"></div>
+            </div>
+          </div>
+
+          <!-- My Fleet Panel Wrapper -->
+          <div id="wrapper-fleet" class="battle-panel-wrapper">
+            <div class="panel">
+              <h3 class="panel-title">🛡️ 아군 함대 진지 (My Fleet)</h3>
+              <div id="player-grid" class="grid-container"></div>
+              <div id="my-fleet-status" style="width: 100%; margin-top: 8px;"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- Privacy Overlay for Pass & Play -->
+  <div id="privacy-overlay" class="overlay-screen hidden"></div>
+
+  <!-- Remote P2P Room Modal -->
+  <div id="modal-remote" class="overlay-screen hidden">
+    <div class="overlay-card">
+      <h2>🌐 2기기 실시간 원격 연결</h2>
+      <p class="sub-text">방을 만들거나 6자리 방 코드로 접속하세요.</p>
+
+      <div style="display: flex; flex-direction: column; gap: 12px; margin-bottom: 16px;">
+        <button id="btn-create-room" class="btn btn-primary">새 방 만들기 (Create Room)</button>
+        <div style="display: flex; gap: 8px; margin-top: 8px;">
+          <input id="input-room-code" type="text" placeholder="6자리 방 코드" maxlength="6" 
+                 style="padding: 12px; border-radius: 10px; border: 1px solid var(--border-cyan); background: rgba(0,0,0,0.5); color: #fff; text-align: center; text-transform: uppercase; width: 100%; font-size: 1.1rem; letter-spacing: 2px;">
+          <button id="btn-join-room" class="btn btn-primary">접속</button>
+        </div>
+      </div>
+
+      <div id="remote-status"></div>
+      <button id="btn-close-remote" class="btn btn-small" style="margin-top: 16px;">닫기</button>
+    </div>
+  </div>
+
+  <!-- Game Over Modal -->
+  <div id="modal-gameover" class="overlay-screen hidden">
+    <div class="overlay-card glow-box">
+      <div class="overlay-icon">🎖️</div>
+      <h2 id="gameover-winner">축하합니다!</h2>
+      <p id="gameover-desc" class="sub-text">모든 적 전함을 성공적으로 격침시켰습니다.</p>
+      
+      <div style="display: flex; flex-direction: column; gap: 10px; margin-top: 14px;">
+        <button id="btn-view-answers" class="btn btn-primary btn-large">📋 정답 확인 (적 함대 전체 배치 보기)</button>
+        <button onclick="window.game.backToMenu()" class="btn btn-large">메인 메뉴로 돌아가기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Answer Sheet Modal -->
+  <div id="modal-answer-sheet" class="overlay-screen hidden">
+    <div class="overlay-card glow-box" style="max-width: 540px;">
+      <h2>📋 최종 게임 결과 & 정답 배치표</h2>
+      <p class="sub-text">상대방의 실제 함대 위치와 나의 공격 명중/빗나감 기록입니다.</p>
+
+      <div style="display: flex; flex-direction: column; align-items: center; gap: 14px;">
+        <div class="panel">
+          <h3 class="panel-title">🗺️ 적 함대 실제 정답 보드 (Answer Sheet)</h3>
+          <div id="answer-grid" class="grid-container"></div>
+        </div>
+      </div>
+
+      <button id="btn-close-answer" class="btn btn-primary btn-large" style="margin-top: 16px;">확인 완료</button>
+    </div>
+  </div>
+
+  <!-- Card News Tutorial Modal -->
+  <div id="modal-tutorial" class="overlay-screen hidden">
+    <div class="overlay-card glow-box" style="max-width: 480px;">
+      <div class="tutorial-header">
+        <span class="tutorial-badge">CARD NEWS</span>
+        <h2 id="tutorial-title">게임 방법 & 규칙</h2>
+      </div>
+
+      <div class="tutorial-body">
+        <div id="tutorial-slide-container"></div>
+      </div>
+
+      <div class="tutorial-nav">
+        <button id="btn-tut-prev" class="btn btn-small">◀ 이전</button>
+        <div id="tutorial-dots" class="tutorial-dots"></div>
+        <button id="btn-tut-next" class="btn btn-small btn-primary">다음 ▶</button>
+      </div>
+
+      <button id="btn-close-tutorial" class="btn btn-small" style="margin-top: 14px; width: 100%;">닫기 ✕</button>
+    </div>
+  </div>
+
+  <!-- Integrated Game Engine Script -->
+  <script>
+    // Configuration & Constants
+    const GRID_SIZE = 8;
+    const SHIPS_CONFIG = [
+      { id: 'carrier', name: '항공모함 (Carrier)', size: 5, color: '#00f3ff', icon: '⚓' },
+      { id: 'battleship', name: '전함 (Battleship)', size: 4, color: '#00ff9d', icon: '⚔️' },
+      { id: 'cruiser', name: '순양함 (Cruiser)', size: 3, color: '#ffb700', icon: '🛡️' },
+      { id: 'destroyer', name: '구축함 (Destroyer)', size: 2, color: '#ff0055', icon: '🚀' }
+    ];
+
+    const GAME_MODES = {
+      PASS_AND_PLAY: 'pass_and_play',
+      VS_AI: 'vs_ai',
+      REMOTE_P2P: 'remote_p2p'
+    };
+
+    const CELL_STATES = { EMPTY: 0, SHIP: 1, HIT: 2, MISS: 3 };
+
+    // Web Audio Synthesizer
+    class SoundEngine {
+      constructor() {
+        this.ctx = null;
+        this.muted = false;
+        this.initOnFirstTouch();
+      }
+
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+      }
+
+      initOnFirstTouch() {
+        const unlock = () => {
+          this.init();
+          window.removeEventListener('pointerdown', unlock);
+          window.removeEventListener('keydown', unlock);
+        };
+        window.addEventListener('pointerdown', unlock);
+        window.addEventListener('keydown', unlock);
+      }
+
+      toggleMute() { this.muted = !this.muted; return this.muted; }
+
+      playPing() {
+        if (this.muted || !this.ctx) return;
+        this.init();
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(1400, now);
+        osc.frequency.exponentialRampToValueAtTime(800, now + 0.15);
+        gain.gain.setValueAtTime(0.15, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+        osc.connect(gain); gain.connect(this.ctx.destination);
+        osc.start(now); osc.stop(now + 0.35);
+      }
+
+      playLaunch() {
+        if (this.muted || !this.ctx) return;
+        this.init();
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(200, now);
+        osc.frequency.exponentialRampToValueAtTime(1600, now + 0.25);
+        gain.gain.setValueAtTime(0.1, now);
+        gain.gain.linearRampToValueAtTime(0.2, now + 0.18);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+        osc.connect(gain); gain.connect(this.ctx.destination);
+        osc.start(now); osc.stop(now + 0.25);
+      }
+
+      playExplosion() {
+        if (this.muted || !this.ctx) return;
+        this.init();
+        const now = this.ctx.currentTime;
+        const subOsc = this.ctx.createOscillator();
+        const subGain = this.ctx.createGain();
+        subOsc.type = 'triangle';
+        subOsc.frequency.setValueAtTime(150, now);
+        subOsc.frequency.exponentialRampToValueAtTime(30, now + 0.5);
+        subGain.gain.setValueAtTime(0.35, now);
+        subGain.gain.exponentialRampToValueAtTime(0.001, now + 0.5);
+        subOsc.connect(subGain); subGain.connect(this.ctx.destination);
+        subOsc.start(now); subOsc.stop(now + 0.5);
+      }
+
+      playSplash() {
+        if (this.muted || !this.ctx) return;
+        this.init();
+        const now = this.ctx.currentTime;
+        const bufferSize = this.ctx.sampleRate * 0.25;
+        const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+        const noise = this.ctx.createBufferSource();
+        noise.buffer = buffer;
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'bandpass'; filter.frequency.setValueAtTime(1200, now);
+        const gain = this.ctx.createGain();
+        gain.gain.setValueAtTime(0.15, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+        noise.connect(filter); filter.connect(gain); gain.connect(this.ctx.destination);
+        noise.start(now); noise.stop(now + 0.25);
+      }
+    }
+
+    const sound = new SoundEngine();
+
+    function triggerHaptic(type = 'light') {
+      if (navigator.vibrate) {
+        if (type === 'heavy') navigator.vibrate([40, 60, 40, 60]);
+        else navigator.vibrate(35);
+      }
+    }
+
+    // Ship Model
+    class Ship {
+      constructor(cfg) {
+        this.id = cfg.id; this.name = cfg.name; this.size = cfg.size;
+        this.color = cfg.color; this.icon = cfg.icon;
+        this.placed = false; this.horizontal = true;
+        this.occupiedCells = []; this.hits = new Set();
+      }
+      occupy(cells) { this.occupiedCells = cells; this.placed = true; }
+      clearPlacement() { this.occupiedCells = []; this.placed = false; this.hits.clear(); }
+      registerHit(r, c) {
+        if (this.occupiedCells.some(cell => cell.r === r && cell.c === c)) {
+          this.hits.add(`${r},${c}`); return true;
+        }
+        return false;
+      }
+      isSunk() { return this.placed && this.hits.size >= this.size; }
+    }
+
+    // Board Model
+    class Board {
+      constructor() {
+        this.gridSize = GRID_SIZE;
+        this.grid = [];
+        this.ships = [];
+        this.shotsReceived = new Set();
+        this.init();
+      }
+      init() {
+        this.grid = Array(this.gridSize).fill(null).map(() => 
+          Array(this.gridSize).fill(null).map(() => ({ state: CELL_STATES.EMPTY, shipId: null }))
+        );
+        this.ships = SHIPS_CONFIG.map(cfg => new Ship(cfg));
+        this.shotsReceived.clear();
+      }
+      reset() { this.init(); }
+      getShipById(id) { return this.ships.find(s => s.id === id); }
+      canPlaceShip(ship, startR, startC, isHorizontal) {
+        for (let i = 0; i < ship.size; i++) {
+          const r = isHorizontal ? startR : startR + i;
+          const c = isHorizontal ? startC + i : startC;
+          if (r < 0 || r >= this.gridSize || c < 0 || c >= this.gridSize) return false;
+          if (this.grid[r][c].shipId !== null && this.grid[r][c].shipId !== ship.id) return false;
+        }
+        return true;
+      }
+      placeShip(ship, startR, startC, isHorizontal) {
+        if (!this.canPlaceShip(ship, startR, startC, isHorizontal)) return false;
+        if (ship.placed) this.removeShip(ship);
+        ship.horizontal = isHorizontal;
+        const occupied = [];
+        for (let i = 0; i < ship.size; i++) {
+          const r = isHorizontal ? startR : startR + i;
+          const c = isHorizontal ? startC + i : startC;
+          this.grid[r][c].state = CELL_STATES.SHIP;
+          this.grid[r][c].shipId = ship.id;
+          occupied.push({ r, c });
+        }
+        ship.occupy(occupied);
+        return true;
+      }
+      removeShip(ship) {
+        if (!ship.placed) return;
+        for (const cell of ship.occupiedCells) {
+          if (this.grid[cell.r][cell.c].shipId === ship.id) {
+            this.grid[cell.r][cell.c].state = CELL_STATES.EMPTY;
+            this.grid[cell.r][cell.c].shipId = null;
+          }
+        }
+        ship.clearPlacement();
+      }
+      autoPlaceAllShips() {
+        this.ships.forEach(s => this.removeShip(s));
+        for (const ship of this.ships) {
+          let placed = false, attempts = 0;
+          while (!placed && attempts < 200) {
+            attempts++;
+            const isH = Math.random() < 0.5;
+            const maxR = isH ? this.gridSize - 1 : this.gridSize - ship.size;
+            const maxC = isH ? this.gridSize - ship.size : this.gridSize - 1;
+            const r = Math.floor(Math.random() * (maxR + 1));
+            const c = Math.floor(Math.random() * (maxC + 1));
+            placed = this.placeShip(ship, r, c, isH);
+          }
+        }
+        return this.allShipsPlaced();
+      }
+      allShipsPlaced() { return this.ships.every(s => s.placed); }
+      receiveAttack(r, c) {
+        const key = `${r},${c}`;
+        if (this.shotsReceived.has(key)) return { valid: false };
+        this.shotsReceived.add(key);
+        const cell = this.grid[r][c];
+        if (cell.shipId !== null) {
+          cell.state = CELL_STATES.HIT;
+          const ship = this.getShipById(cell.shipId);
+          ship.registerHit(r, c);
+          return { valid: true, hit: true, sunk: ship.isSunk(), ship, allSunk: this.allShipsSunk() };
+        } else {
+          cell.state = CELL_STATES.MISS;
+          return { valid: true, hit: false, sunk: false, ship: null, allSunk: false };
+        }
+      }
+      allShipsSunk() { return this.ships.every(s => s.isSunk()); }
+      getUnshotCells() {
+        const list = [];
+        for (let r = 0; r < this.gridSize; r++) {
+          for (let c = 0; c < this.gridSize; c++) {
+            if (!this.shotsReceived.has(`${r},${c}`)) list.push({ r, c });
+          }
+        }
+        return list;
+      }
+    }
+
+    // Smart Tactical AI
+    class TacticalAI {
+      constructor() { this.targetQueue = []; this.currentHits = []; }
+      reset() { this.targetQueue = []; this.currentHits = []; }
+      getNextTarget(oppBoard) {
+        while (this.targetQueue.length > 0) {
+          const cand = this.targetQueue.shift();
+          if (!oppBoard.shotsReceived.has(`${cand.r},${cand.c}`)) return cand;
+        }
+        const unshot = oppBoard.getUnshotCells();
+        if (unshot.length === 0) return null;
+        const parity = unshot.filter(cell => (cell.r + cell.c) % 2 === 0);
+        const pool = parity.length > 0 ? parity : unshot;
+        return pool[Math.floor(Math.random() * pool.length)];
+      }
+      registerAttackResult(r, c, res) {
+        if (res.hit) {
+          if (res.sunk) { this.currentHits = []; this.targetQueue = []; }
+          else { this.currentHits.push({ r, c }); this.updateQueue(); }
+        }
+      }
+      updateQueue() {
+        this.targetQueue = [];
+        if (this.currentHits.length === 1) {
+          const { r, c } = this.currentHits[0];
+          const nbrs = [{ r: r - 1, c }, { r: r + 1, c }, { r, c: c - 1 }, { r, c: c + 1 }];
+          nbrs.forEach(n => {
+            if (n.r >= 0 && n.r < GRID_SIZE && n.c >= 0 && n.c < GRID_SIZE) this.targetQueue.push(n);
+          });
+        } else if (this.currentHits.length >= 2) {
+          const isH = this.currentHits[0].r === this.currentHits[1].r;
+          if (isH) {
+            const row = this.currentHits[0].r;
+            const cols = this.currentHits.map(h => h.c).sort((a, b) => a - b);
+            if (cols[0] - 1 >= 0) this.targetQueue.push({ r: row, c: cols[0] - 1 });
+            if (cols[cols.length - 1] + 1 < GRID_SIZE) this.targetQueue.push({ r: row, c: cols[cols.length - 1] + 1 });
+          } else {
+            const col = this.currentHits[0].c;
+            const rows = this.currentHits.map(h => h.r).sort((a, b) => a - b);
+            if (rows[0] - 1 >= 0) this.targetQueue.push({ r: rows[0] - 1, c: col });
+            if (rows[rows.length - 1] + 1 < GRID_SIZE) this.targetQueue.push({ r: rows[rows.length - 1] + 1, c: col });
+          }
+        }
+      }
+    }
+
+    // PeerJS P2P & BroadcastChannel Network Engine
+    class PeerNet {
+      constructor(onMsg, onStat) {
+        this.peer = null; this.conn = null; this.bc = null;
+        this.roomCode = null; this.isHost = false; this.connected = false;
+        this.onMessage = onMsg; this.onStatus = onStat;
+      }
+      generateCode() {
+        const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+        let code = '';
+        for (let i = 0; i < 6; i++) code += chars.charAt(Math.floor(Math.random() * chars.length));
+        return code;
+      }
+      createRoom() {
+        this.isHost = true; this.roomCode = this.generateCode();
+        this.initBC(this.roomCode);
+        if (window.Peer) {
+          this.peer = new window.Peer(`MSHIT-${this.roomCode}`, { debug: 1 });
+          this.peer.on('open', () => this.onStatus({ type: 'HOST_CREATED', roomCode: this.roomCode }));
+          this.peer.on('connection', (c) => { this.conn = c; this.setupConn(); });
+          this.peer.on('error', () => this.onStatus({ type: 'HOST_CREATED', roomCode: this.roomCode }));
+        } else {
+          this.onStatus({ type: 'HOST_CREATED', roomCode: this.roomCode });
+        }
+        return this.roomCode;
+      }
+      joinRoom(code) {
+        this.isHost = false; this.roomCode = code.toUpperCase().trim();
+        this.initBC(this.roomCode);
+        if (window.Peer) {
+          this.peer = new window.Peer({ debug: 1 });
+          this.peer.on('open', () => {
+            this.conn = this.peer.connect(`MSHIT-${this.roomCode}`);
+            this.setupConn();
+          });
+          this.peer.on('error', () => this.sendBC({ type: 'GUEST_JOIN_REQUEST' }));
+        } else {
+          this.sendBC({ type: 'GUEST_JOIN_REQUEST' });
+        }
+      }
+      initBC(code) {
+        if (window.BroadcastChannel) {
+          if (this.bc) this.bc.close();
+          this.bc = new window.BroadcastChannel(`mshit_room_${code}`);
+          this.myId = Math.random().toString(36).substring(2, 9);
+          this.bc.onmessage = (ev) => {
+            const d = ev.data;
+            if (d && d.sender !== this.myId) {
+              if (d.type === 'GUEST_JOIN_REQUEST' && this.isHost) {
+                this.connected = true; this.sendBC({ type: 'HOST_ACCEPT_JOIN' });
+                this.onStatus({ type: 'CONNECTED', role: 'Host' });
+              } else if (d.type === 'HOST_ACCEPT_JOIN' && !this.isHost) {
+                this.connected = true; this.onStatus({ type: 'CONNECTED', role: 'Guest' });
+              } else { this.onMessage(d); }
+            }
+          };
+        }
+      }
+      setupConn() {
+        if (!this.conn) return;
+        this.conn.on('open', () => {
+          this.connected = true;
+          this.onStatus({ type: 'CONNECTED', role: this.isHost ? 'Host' : 'Guest' });
+        });
+        this.conn.on('data', (d) => this.onMessage(d));
+        this.conn.on('close', () => { this.connected = false; this.onStatus({ type: 'DISCONNECTED' }); });
+      }
+      send(data) {
+        data.sender = this.myId;
+        if (this.conn && this.conn.open) this.conn.send(data);
+        this.sendBC(data);
+      }
+      sendBC(data) { if (this.bc) this.bc.postMessage(data); }
+      disconnect() {
+        if (this.conn) this.conn.close();
+        if (this.peer) this.peer.destroy();
+        if (this.bc) this.bc.close();
+        this.connected = false;
+      }
+    }
+
+    // UI Renderer Component
+    class UIRenderer {
+      constructor() {
+        this.placementGridEl = document.getElementById('placement-grid');
+        this.playerGridEl = document.getElementById('player-grid');
+        this.targetGridEl = document.getElementById('target-grid');
+        this.shipDockEl = document.getElementById('ship-dock');
+        this.privacyOverlayEl = document.getElementById('privacy-overlay');
+        this.answerGridEl = document.getElementById('answer-grid');
+      }
+
+      buildGridContainer(containerEl, isTargetBoard = false, onCellClick = null, onCellHover = null) {
+        if (!containerEl) return;
+        containerEl.innerHTML = '';
+
+        const headerRow = document.createElement('div');
+        headerRow.className = 'grid-row header-row';
+        const cornerCell = document.createElement('div');
+        cornerCell.className = 'cell header-cell';
+        headerRow.appendChild(cornerCell);
+
+        for (let c = 0; c < GRID_SIZE; c++) {
+          const colCell = document.createElement('div');
+          colCell.className = 'cell header-cell';
+          colCell.textContent = String.fromCharCode(65 + c);
+          headerRow.appendChild(colCell);
+        }
+        containerEl.appendChild(headerRow);
+
+        for (let r = 0; r < GRID_SIZE; r++) {
+          const row = document.createElement('div');
+          row.className = 'grid-row';
+          const rowLabel = document.createElement('div');
+          rowLabel.className = 'cell header-cell';
+          rowLabel.textContent = r + 1;
+          row.appendChild(rowLabel);
+
+          for (let c = 0; c < GRID_SIZE; c++) {
+            const cell = document.createElement('div');
+            cell.className = 'cell grid-cell';
+            cell.dataset.row = r;
+            cell.dataset.col = c;
+            if (onCellClick) cell.addEventListener('click', (e) => onCellClick(r, c, isTargetBoard, e));
+            if (onCellHover) {
+              cell.addEventListener('mouseenter', () => onCellHover(r, c, true));
+              cell.addEventListener('mouseleave', () => onCellHover(r, c, false));
+            }
+            row.appendChild(cell);
+          }
+          containerEl.appendChild(row);
+        }
+      }
+
+      getShipCellClass(board, ship, r, c) {
+        const isH = ship.horizontal;
+        const cells = ship.occupiedCells;
+        if (cells.length === 0) return '';
+        const sorted = [...cells].sort((a, b) => isH ? a.c - b.c : a.r - b.r);
+        if (r === sorted[0].r && c === sorted[0].c) return isH ? 'ship-bow-h' : 'ship-bow-v';
+        if (r === sorted[sorted.length - 1].r && c === sorted[sorted.length - 1].c) return isH ? 'ship-stern-h' : 'ship-stern-v';
+        return '';
+      }
+
+      renderPlacementBoard(board, selectedShip = null, hoverInfo = null) {
+        if (!this.placementGridEl) return;
+        const cells = this.placementGridEl.querySelectorAll('.grid-cell');
+        cells.forEach(cell => {
+          const r = parseInt(cell.dataset.row);
+          const c = parseInt(cell.dataset.col);
+          const cellData = board.grid[r][c];
+          cell.className = 'cell grid-cell';
+          if (cellData.shipId) {
+            const ship = board.getShipById(cellData.shipId);
+            cell.classList.add('has-ship');
+            if (ship) {
+              const hull = this.getShipCellClass(board, ship, r, c);
+              if (hull) cell.classList.add(hull);
+            }
+          }
+        });
+
+        if (selectedShip && hoverInfo && hoverInfo.hovering) {
+          const { r: startR, c: startC, isHorizontal } = hoverInfo;
+          const valid = board.canPlaceShip(selectedShip, startR, startC, isHorizontal);
+          for (let i = 0; i < selectedShip.size; i++) {
+            const r = isHorizontal ? startR : startR + i;
+            const c = isHorizontal ? startC + i : startC;
+            if (r >= 0 && r < GRID_SIZE && c >= 0 && c < GRID_SIZE) {
+              const targetCell = this.placementGridEl.querySelector(`[data-row="${r}"][data-col="${c}"]`);
+              if (targetCell) targetCell.classList.add(valid ? 'preview-valid' : 'preview-invalid');
+            }
+          }
+        }
+      }
+
+      renderPlayerBoard(board) {
+        if (!this.playerGridEl) return;
+        const cells = this.playerGridEl.querySelectorAll('.grid-cell');
+        cells.forEach(cell => {
+          const r = parseInt(cell.dataset.row);
+          const c = parseInt(cell.dataset.col);
+          const cellData = board.grid[r][c];
+          cell.className = 'cell grid-cell';
+          cell.innerHTML = '';
+          if (cellData.shipId) {
+            const ship = board.getShipById(cellData.shipId);
+            cell.classList.add('has-ship');
+            if (ship) {
+              const hull = this.getShipCellClass(board, ship, r, c);
+              if (hull) cell.classList.add(hull);
+              if (ship.isSunk()) cell.classList.add('ship-sunk');
+            }
+          }
+          if (cellData.state === CELL_STATES.HIT) cell.innerHTML = '<div class="peg peg-red" title="명중"></div>';
+          else if (cellData.state === CELL_STATES.MISS) cell.innerHTML = '<div class="peg peg-white" title="빗나감"></div>';
+        });
+      }
+
+      renderTargetBoard(oppBoard, isMyTurn = true, selectedCell = null) {
+        if (!this.targetGridEl) return;
+        const cells = this.targetGridEl.querySelectorAll('.grid-cell');
+        cells.forEach(cell => {
+          const r = parseInt(cell.dataset.row);
+          const c = parseInt(cell.dataset.col);
+          const cellData = oppBoard.grid[r][c];
+          const shotKey = `${r},${c}`;
+          const isShot = oppBoard.shotsReceived.has(shotKey);
+
+          cell.className = 'cell grid-cell target-cell';
+          cell.innerHTML = '';
+
+          if (selectedCell && selectedCell.r === r && selectedCell.c === c && !isShot) {
+            cell.classList.add('selected-reticle');
+          }
+
+          if (isShot) {
+            if (cellData.state === CELL_STATES.HIT) {
+              cell.innerHTML = '<div class="peg peg-red" title="명중"></div>';
+              if (cellData.shipId) {
+                const ship = oppBoard.getShipById(cellData.shipId);
+                if (ship && ship.isSunk()) cell.classList.add('ship-sunk');
+              }
+            } else if (cellData.state === CELL_STATES.MISS) {
+              cell.innerHTML = '<div class="peg peg-white" title="빗나감"></div>';
+            }
+          }
+        });
+      }
+
+      renderAnswerSheetBoard(oppBoard) {
+        if (!this.answerGridEl) return;
+        this.buildGridContainer(this.answerGridEl, false);
+        const cells = this.answerGridEl.querySelectorAll('.grid-cell');
+        cells.forEach(cell => {
+          const r = parseInt(cell.dataset.row);
+          const c = parseInt(cell.dataset.col);
+          const cellData = oppBoard.grid[r][c];
+          cell.className = 'cell grid-cell';
+          cell.innerHTML = '';
+          if (cellData.shipId) {
+            const ship = oppBoard.getShipById(cellData.shipId);
+            cell.classList.add('has-ship');
+            if (ship) {
+              const hull = this.getShipCellClass(oppBoard, ship, r, c);
+              if (hull) cell.classList.add(hull);
+            }
+          }
+          if (cellData.state === CELL_STATES.HIT) cell.innerHTML = '<div class="peg peg-red"></div>';
+          else if (cellData.state === CELL_STATES.MISS) cell.innerHTML = '<div class="peg peg-white"></div>';
+        });
+      }
+
+      renderShipDock(board, selectedShipId, onSelectShip) {
+        if (!this.shipDockEl) return;
+        this.shipDockEl.innerHTML = '';
+        board.ships.forEach(ship => {
+          const card = document.createElement('div');
+          card.className = `ship-card ${ship.placed ? 'placed' : ''} ${ship.id === selectedShipId ? 'selected' : ''}`;
+          card.style.borderColor = ship.color;
+          card.innerHTML = `
+            <div class="ship-info">
+              <span class="ship-icon">${ship.icon}</span>
+              <span class="ship-name">${ship.name}</span>
+              <span class="ship-size">(${ship.size}칸)</span>
+            </div>
+            <div class="ship-status">${ship.placed ? '배치됨 ✓' : '대기중'}</div>
+          `;
+          card.addEventListener('click', () => { if (!ship.placed && onSelectShip) onSelectShip(ship); });
+          this.shipDockEl.appendChild(card);
+        });
+      }
+
+      renderFleetStatus(containerId, board, titleText) {
+        const container = document.getElementById(containerId);
+        if (!container) return;
+        let html = `<div class="status-title" style="font-size:0.85rem; color:var(--neon-cyan); font-weight:bold; margin-bottom:4px;">${titleText}</div><div class="status-list">`;
+        board.ships.forEach(ship => {
+          const sunk = ship.isSunk();
+          html += `
+            <div class="status-item ${sunk ? 'sunk' : 'active'}" style="border-left-color: ${ship.color}">
+              <span>${ship.icon} ${ship.name}</span>
+              <span>${sunk ? '🚨 침몰' : '✅ 무사'}</span>
+            </div>
+          `;
+        });
+        html += `</div>`;
+        container.innerHTML = html;
+      }
+
+      showPrivacyOverlay(nextPlayerName, onReady) {
+        if (!this.privacyOverlayEl) return;
+        this.privacyOverlayEl.classList.remove('hidden');
+        this.privacyOverlayEl.innerHTML = `
+          <div class="overlay-card glow-box">
+            <div class="overlay-icon">🔒</div>
+            <h2>턴 완료 및 보안 가림막</h2>
+            <p><strong class="highlight-pname">${nextPlayerName}</strong> 님에게 기기를 전달하세요.</p>
+            <p class="sub-text">상대방이 준비되면 아래 버튼을 눌러 다음 턴을 진행하세요.</p>
+            <button id="btn-ready-turn" class="btn btn-primary btn-large">턴 확인 및 맵 열기 🔓</button>
+          </div>
+        `;
+        document.getElementById('btn-ready-turn').addEventListener('click', () => {
+          this.privacyOverlayEl.classList.add('hidden');
+          if (onReady) onReady();
+        });
+      }
+    }
+
+    // Canvas Particle FX Engine
+    class FXEngine {
+      constructor(canvasId) {
+        this.canvas = document.getElementById(canvasId);
+        this.ctx = this.canvas ? this.canvas.getContext('2d') : null;
+        this.particles = [];
+        if (this.canvas) {
+          this.resize();
+          window.addEventListener('resize', () => this.resize());
+          this.loop();
+        }
+      }
+      resize() {
+        if (!this.canvas) return;
+        this.canvas.width = window.innerWidth; this.canvas.height = window.innerHeight;
+      }
+      spawnHitExplosion(x, y) {
+        if (!this.ctx) return;
+        for (let i = 0; i < 35; i++) {
+          const angle = Math.random() * Math.PI * 2;
+          const speed = 2 + Math.random() * 7;
+          this.particles.push({
+            x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
+            radius: 2 + Math.random() * 4, color: i % 2 === 0 ? '#ff3300' : '#ffb700',
+            alpha: 1, decay: 0.02 + Math.random() * 0.03
+          });
+        }
+      }
+      spawnWaterSplash(x, y) {
+        if (!this.ctx) return;
+        for (let i = 0; i < 20; i++) {
+          const angle = Math.random() * Math.PI * 2;
+          const speed = 1 + Math.random() * 4;
+          this.particles.push({
+            x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed - 1,
+            radius: 1.5 + Math.random() * 3, color: '#00e5ff',
+            alpha: 1, decay: 0.02 + Math.random() * 0.02
+          });
+        }
+      }
+      loop() {
+        if (!this.ctx) return;
+        this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+        for (let i = this.particles.length - 1; i >= 0; i--) {
+          const p = this.particles[i];
+          p.x += p.vx; p.y += p.vy; p.alpha -= p.decay; p.radius = Math.max(0.1, p.radius - 0.05);
+          this.ctx.save();
+          this.ctx.beginPath();
+          this.ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+          this.ctx.fillStyle = p.color;
+          this.ctx.globalAlpha = Math.max(0, p.alpha);
+          this.ctx.shadowBlur = 8; this.ctx.shadowColor = p.color;
+          this.ctx.fill();
+          this.ctx.restore();
+          if (p.alpha <= 0 || p.radius <= 0) this.particles.splice(i, 1);
+        }
+        requestAnimationFrame(() => this.loop());
+      }
+    }
+
+    // Main Controller Logic
+    class GameController {
+      constructor() {
+        this.mode = GAME_MODES.PASS_AND_PLAY;
+        this.currentPhase = 'MODE_SELECT';
+        this.player1Board = new Board();
+        this.player2Board = new Board();
+        this.activePlayerIndex = 0;
+        this.selectedShip = null;
+        this.isHorizontal = true;
+        this.hoveringCell = { r: 0, c: 0, hovering: false };
+        this.selectedReticleCell = null;
+        this.ai = new TacticalAI();
+        this.net = null;
+        this.ui = new UIRenderer();
+        this.fx = new FXEngine('fx-canvas');
+        this.isProcessingShot = false;
+        this.activeMobileTab = 'radar';
+        this.initEventListeners();
+        this.loadStats();
+      }
+
+      loadStats() {
+        const wins = parseInt(localStorage.getItem('mshit_wins') || '0');
+        const losses = parseInt(localStorage.getItem('mshit_losses') || '0');
+        document.getElementById('stat-wins').textContent = `${wins}승`;
+        document.getElementById('stat-losses').textContent = `${losses}패`;
+        const total = wins + losses;
+        const rate = total > 0 ? Math.round((wins / total) * 100) : 0;
+        document.getElementById('stat-rate').textContent = `${rate}%`;
+      }
+
+      recordStat(isWin) {
+        if (isWin) {
+          const wins = parseInt(localStorage.getItem('mshit_wins') || '0') + 1;
+          localStorage.setItem('mshit_wins', wins);
+        } else {
+          const losses = parseInt(localStorage.getItem('mshit_losses') || '0') + 1;
+          localStorage.setItem('mshit_losses', losses);
+        }
+        this.loadStats();
+      }
+
+      initEventListeners() {
+        document.getElementById('btn-mode-pass').addEventListener('click', () => this.startMode(GAME_MODES.PASS_AND_PLAY));
+        document.getElementById('btn-mode-ai').addEventListener('click', () => this.startMode(GAME_MODES.VS_AI));
+        document.getElementById('btn-mode-remote').addEventListener('click', () => this.showRemoteModal());
+
+        // Mobile Tabs
+        document.getElementById('tab-btn-radar').addEventListener('click', () => this.switchMobileTab('radar'));
+        document.getElementById('tab-btn-fleet').addEventListener('click', () => this.switchMobileTab('fleet'));
+
+        // Fire Missile Button
+        document.getElementById('btn-fire-missile').addEventListener('click', () => {
+          if (this.selectedReticleCell) {
+            const { r, c } = this.selectedReticleCell;
+            this.selectedReticleCell = null;
+            document.getElementById('confirm-bar').classList.add('hidden');
+            this.executeShot(r, c);
+          }
+        });
+
+        // Tutorial
+        const openTut = () => this.showTutorialModal();
+        document.getElementById('btn-tutorial').addEventListener('click', openTut);
+        document.getElementById('btn-menu-tutorial').addEventListener('click', openTut);
+        document.getElementById('btn-close-tutorial').addEventListener('click', () => {
+          document.getElementById('modal-tutorial').classList.add('hidden');
+        });
+
+        // Audio
+        document.getElementById('btn-audio-toggle').addEventListener('click', () => {
+          const muted = sound.toggleMute();
+          document.getElementById('btn-audio-toggle').textContent = muted ? '🔇 MUTE' : '🔊 SOUND';
+        });
+
+        // Placement Controls
+        document.getElementById('btn-rotate').addEventListener('click', () => {
+          this.isHorizontal = !this.isHorizontal;
+          document.getElementById('btn-rotate').textContent = `방향: ${this.isHorizontal ? '가로 ↔' : '세로 ↕'}`;
+          this.updatePlacementUI();
+        });
+
+        document.getElementById('btn-auto-place').addEventListener('click', () => {
+          const b = this.getActivePlacementBoard();
+          b.autoPlaceAllShips();
+          this.selectedShip = null;
+          sound.playPing();
+          this.updatePlacementUI();
+        });
+
+        document.getElementById('btn-reset-place').addEventListener('click', () => {
+          const b = this.getActivePlacementBoard();
+          b.ships.forEach(s => b.removeShip(s));
+          this.selectedShip = null;
+          this.updatePlacementUI();
+        });
+
+        document.getElementById('btn-start-battle').addEventListener('click', () => this.onPlacementFinished());
+        document.getElementById('btn-restart').addEventListener('click', () => this.backToMenu());
+        document.getElementById('btn-view-answers').addEventListener('click', () => this.showAnswerSheetModal());
+        document.getElementById('btn-close-answer').addEventListener('click', () => {
+          document.getElementById('modal-answer-sheet').classList.add('hidden');
+        });
+      }
+
+      switchMobileTab(tab) {
+        this.activeMobileTab = tab;
+        const btnRadar = document.getElementById('tab-btn-radar');
+        const btnFleet = document.getElementById('tab-btn-fleet');
+        const wRadar = document.getElementById('wrapper-radar');
+        const wFleet = document.getElementById('wrapper-fleet');
+
+        if (tab === 'radar') {
+          btnRadar.classList.add('active'); btnFleet.classList.remove('active');
+          wRadar.classList.remove('mobile-hidden'); wFleet.classList.add('mobile-hidden');
+        } else {
+          btnFleet.classList.add('active'); btnRadar.classList.remove('active');
+          wFleet.classList.remove('mobile-hidden'); wRadar.classList.add('mobile-hidden');
+        }
+      }
+
+      startMode(mode) {
+        this.mode = mode;
+        this.player1Board.reset(); this.player2Board.reset(); this.ai.reset();
+        this.activePlayerIndex = 0; this.selectedShip = null; this.isHorizontal = true;
+        this.isProcessingShot = false; this.selectedReticleCell = null;
+        this.showScreen('screen-placement');
+        this.currentPhase = 'PLACEMENT';
+        if (this.mode === GAME_MODES.VS_AI) this.player2Board.autoPlaceAllShips();
+        this.setupPlacementGrid();
+        this.updatePlacementUI();
+      }
+
+      getActivePlacementBoard() { return this.activePlayerIndex === 0 ? this.player1Board : this.player2Board; }
+      getActivePlayerName() {
+        if (this.mode === GAME_MODES.VS_AI) return this.activePlayerIndex === 0 ? '플레이어 (나)' : '인공지능 (AI)';
+        if (this.mode === GAME_MODES.REMOTE_P2P) return this.activePlayerIndex === 0 ? '플레이어 1' : '플레이어 2';
+        return this.activePlayerIndex === 0 ? '플레이어 1' : '플레이어 2';
+      }
+
+      setupPlacementGrid() {
+        this.ui.buildGridContainer(
+          document.getElementById('placement-grid'), false,
+          (r, c) => this.handlePlacementCellClick(r, c),
+          (r, c, h) => { this.hoveringCell = { r, c, hovering: h }; this.updatePlacementUI(); }
+        );
+      }
+
+      handlePlacementCellClick(r, c) {
+        const board = this.getActivePlacementBoard();
+        const cellData = board.grid[r][c];
+        if (cellData.shipId && !this.selectedShip) {
+          const ship = board.getShipById(cellData.shipId);
+          board.removeShip(ship);
+          this.selectedShip = ship;
+          sound.playPing();
+          this.updatePlacementUI();
+          return;
+        }
+        if (this.selectedShip) {
+          const placed = board.placeShip(this.selectedShip, r, c, this.isHorizontal);
+          if (placed) { sound.playPing(); triggerHaptic('light'); this.selectedShip = null; }
+          else sound.playSplash();
+          this.updatePlacementUI();
+        }
+      }
+
+      updatePlacementUI() {
+        const board = this.getActivePlacementBoard();
+        document.getElementById('placement-title').textContent = `[${this.getActivePlayerName()}] 함대 배치 단계`;
+        this.ui.renderPlacementBoard(board, this.selectedShip, { ...this.hoveringCell, isHorizontal: this.isHorizontal });
+        this.ui.renderShipDock(board, this.selectedShip ? this.selectedShip.id : null, (ship) => {
+          this.selectedShip = ship; this.updatePlacementUI();
+        });
+        const ready = board.allShipsPlaced();
+        const btnStart = document.getElementById('btn-start-battle');
+        btnStart.disabled = !ready;
+        btnStart.classList.toggle('glow-btn', ready);
+      }
+
+      onPlacementFinished() {
+        if (this.mode === GAME_MODES.PASS_AND_PLAY) {
+          if (this.activePlayerIndex === 0) {
+            this.ui.showPrivacyOverlay('플레이어 2 (함대 배치)', () => {
+              this.activePlayerIndex = 1; this.selectedShip = null;
+              this.setupPlacementGrid(); this.updatePlacementUI();
+            });
+          } else {
+            this.ui.showPrivacyOverlay('플레이어 1 (전투 개시)', () => {
+              this.activePlayerIndex = 0; this.startBattlePhase();
+            });
+          }
+        } else if (this.mode === GAME_MODES.REMOTE_P2P) {
+          if (this.net) this.net.send({ type: 'FLEET_READY' });
+          this.startBattlePhase();
+        } else {
+          this.startBattlePhase();
+        }
+      }
+
+      startBattlePhase() {
+        this.currentPhase = 'BATTLE';
+        this.showScreen('screen-battle');
+        this.switchMobileTab('radar');
+        this.setupBattleGrids();
+        this.updateBattleUI();
+      }
+
+      setupBattleGrids() {
+        this.ui.buildGridContainer(document.getElementById('player-grid'), false);
+        this.ui.buildGridContainer(document.getElementById('target-grid'), true, (r, c) => this.handleTargetCellClick(r, c));
+      }
+
+      handleTargetCellClick(r, c) {
+        if (this.currentPhase !== 'BATTLE' || this.isProcessingShot) return;
+        if (this.mode === GAME_MODES.VS_AI && this.activePlayerIndex !== 0) return;
+
+        if (this.mode === GAME_MODES.REMOTE_P2P && this.net) {
+          const isMyTurn = (this.net.isHost && this.activePlayerIndex === 0) || (!this.net.isHost && this.activePlayerIndex === 1);
+          if (!isMyTurn) return;
+        }
+
+        const oppBoard = (this.mode === GAME_MODES.PASS_AND_PLAY && this.activePlayerIndex === 1) ? this.player1Board : this.player2Board;
+        if (oppBoard.shotsReceived.has(`${r},${c}`)) return;
+
+        // 2-Stage Target Reticle Confirm
+        if (!this.selectedReticleCell || this.selectedReticleCell.r !== r || this.selectedReticleCell.c !== c) {
+          this.selectedReticleCell = { r, c };
+          sound.playPing();
+          triggerHaptic('light');
+          const colName = String.fromCharCode(65 + c);
+          document.getElementById('reticle-coords').textContent = `${colName}${r + 1}`;
+          document.getElementById('confirm-bar').classList.remove('hidden');
+          this.updateBattleUI();
+          return;
+        }
+
+        // 2nd tap on same cell -> Execute shot!
+        document.getElementById('confirm-bar').classList.add('hidden');
+        this.selectedReticleCell = null;
+        this.executeShot(r, c);
+      }
+
+      executeShot(r, c) {
+        const oppBoard = (this.mode === GAME_MODES.PASS_AND_PLAY && this.activePlayerIndex === 1) ? this.player1Board : this.player2Board;
+        this.isProcessingShot = true;
+        sound.playLaunch();
+
+        setTimeout(() => {
+          const res = oppBoard.receiveAttack(r, c);
+          if (!res.valid) { this.isProcessingShot = false; return; }
+
+          const targetCellEl = document.querySelector(`#target-grid [data-row="${r}"][data-col="${c}"]`);
+          if (targetCellEl) {
+            const rect = targetCellEl.getBoundingClientRect();
+            const cx = rect.left + rect.width / 2;
+            const cy = rect.top + rect.height / 2;
+            if (res.hit) {
+              this.fx.spawnHitExplosion(cx, cy); sound.playExplosion(); triggerHaptic('heavy');
+            } else {
+              this.fx.spawnWaterSplash(cx, cy); sound.playSplash(); triggerHaptic('light');
+            }
+          }
+
+          this.updateBattleUI();
+
+          if (this.mode === GAME_MODES.REMOTE_P2P && this.net) {
+            this.net.send({ type: 'ATTACK_SHOT', r, c, result: res });
+          }
+
+          if (res.allSunk) {
+            this.isProcessingShot = false;
+            this.handleGameOver(this.getActivePlayerName());
+            return;
+          }
+
+          // Strict 1-shot alternating turn
+          if (this.mode === GAME_MODES.VS_AI) {
+            this.activePlayerIndex = 1;
+            this.updateBattleUI();
+            setTimeout(() => this.executeAITurn(), 1000);
+          } else if (this.mode === GAME_MODES.PASS_AND_PLAY) {
+            setTimeout(() => {
+              this.isProcessingShot = false;
+              const nextIndex = this.activePlayerIndex === 0 ? 1 : 0;
+              const nextName = nextIndex === 0 ? '플레이어 1' : '플레이어 2';
+              this.ui.showPrivacyOverlay(nextName, () => {
+                this.activePlayerIndex = nextIndex;
+                this.updateBattleUI();
+              });
+            }, 1200);
+          } else if (this.mode === GAME_MODES.REMOTE_P2P) {
+            this.isProcessingShot = false;
+            this.activePlayerIndex = this.activePlayerIndex === 0 ? 1 : 0;
+            this.updateBattleUI();
+          }
+        }, 300);
+      }
+
+      executeAITurn() {
+        if (this.currentPhase !== 'BATTLE' || this.activePlayerIndex !== 1) return;
+        const target = this.ai.getNextTarget(this.player1Board);
+        if (!target) return;
+
+        sound.playLaunch();
+
+        setTimeout(() => {
+          const res = this.player1Board.receiveAttack(target.r, target.c);
+          this.ai.registerAttackResult(target.r, target.c, res);
+
+          if (window.innerWidth < 900) {
+            this.switchMobileTab('fleet');
+          }
+
+          const cellEl = document.querySelector(`#player-grid [data-row="${target.r}"][data-col="${target.c}"]`);
+          if (cellEl) {
+            const rect = cellEl.getBoundingClientRect();
+            const cx = rect.left + rect.width / 2;
+            const cy = rect.top + rect.height / 2;
+            if (res.hit) { this.fx.spawnHitExplosion(cx, cy); sound.playExplosion(); triggerHaptic('heavy'); }
+            else { this.fx.spawnWaterSplash(cx, cy); sound.playSplash(); }
+          }
+
+          this.updateBattleUI();
+
+          if (res.allSunk) {
+            this.isProcessingShot = false;
+            this.handleGameOver('인공지능 (AI)');
+            return;
+          }
+
+          this.isProcessingShot = false;
+          this.activePlayerIndex = 0;
+          this.updateBattleUI();
+        }, 500);
+      }
+
+      updateBattleUI() {
+        let myBoard, oppBoard;
+        if (this.mode === GAME_MODES.PASS_AND_PLAY) {
+          const isP1 = this.activePlayerIndex === 0;
+          myBoard = isP1 ? this.player1Board : this.player2Board;
+          oppBoard = isP1 ? this.player2Board : this.player1Board;
+        } else {
+          myBoard = this.player1Board; oppBoard = this.player2Board;
+        }
+
+        const bannerEl = document.getElementById('turn-banner');
+        if (bannerEl) {
+          let statusText = '';
+          if (this.mode === GAME_MODES.VS_AI) {
+            statusText = (this.activePlayerIndex === 0) ? '🎯 현재 사격 턴: 플레이어 (나)' : '🤖 인공지능 (AI) 조준 중...';
+          } else {
+            statusText = `🎯 현재 사격 턴: ${this.getActivePlayerName()}`;
+          }
+          bannerEl.innerHTML = `<span class="turn-indicator ${this.activePlayerIndex === 0 ? 'p1-turn' : 'p2-turn'}">${statusText}</span>`;
+        }
+
+        this.ui.renderPlayerBoard(myBoard);
+        this.ui.renderTargetBoard(oppBoard, this.activePlayerIndex === 0 && !this.isProcessingShot, this.selectedReticleCell);
+        this.ui.renderFleetStatus('my-fleet-status', myBoard, '아군 함대 상태');
+        this.ui.renderFleetStatus('opp-fleet-status', oppBoard, '적군 함대 상태 (추정)');
+      }
+
+      handleGameOver(winnerName) {
+        this.currentPhase = 'GAME_OVER';
+        const isWin = winnerName.includes('플레이어 1') || winnerName.includes('나');
+        this.recordStat(isWin);
+
+        const modal = document.getElementById('modal-gameover');
+        if (modal) {
+          modal.classList.remove('hidden');
+          document.getElementById('gameover-winner').textContent = `🏆 승리자: ${winnerName}!`;
+          document.getElementById('gameover-desc').textContent = `축하합니다! 상대방의 모든 전함을 격침시켰습니다!`;
+        }
+      }
+
+      showRemoteModal() {
+        const modal = document.getElementById('modal-remote');
+        if (!modal) return;
+        modal.classList.remove('hidden');
+
+        document.getElementById('btn-create-room').onclick = () => {
+          this.initPeerNet(true);
+        };
+
+        document.getElementById('btn-join-room').onclick = () => {
+          const code = document.getElementById('input-room-code').value.trim();
+          if (code.length === 6) {
+            this.initPeerNet(false, code);
+          } else {
+            alert('6자리 방 코드를 입력해주세요.');
+          }
+        };
+
+        document.getElementById('btn-close-remote').onclick = () => {
+          modal.classList.add('hidden');
+        };
+      }
+
+      initPeerNet(isHost, code = null) {
+        this.net = new PeerNet(
+          (msg) => this.handlePeerMessage(msg),
+          (status) => this.handlePeerStatus(status)
+        );
+
+        if (isHost) {
+          const roomCode = this.net.createRoom();
+          document.getElementById('remote-status').innerHTML = `
+            <div class="code-box">
+              <span>방 코드: <strong class="code-text">${roomCode}</strong></span>
+              <p class="sub-info">상대방 스마트폰이나 컴퓨터에 이 6자리 코드를 알려주세요!</p>
+            </div>
+          `;
+        } else {
+          this.net.joinRoom(code);
+          document.getElementById('remote-status').textContent = '상대방 방에 연결 시도 중...';
+        }
+      }
+
+      handlePeerStatus(status) {
+        if (status.type === 'CONNECTED') {
+          const modal = document.getElementById('modal-remote');
+          if (modal) modal.classList.add('hidden');
+          this.startMode(GAME_MODES.REMOTE_P2P);
+        }
+      }
+
+      handlePeerMessage(msg) {
+        if (msg.type === 'ATTACK_SHOT') {
+          // Remote attack processing
+        }
+      }
+
+      showTutorialModal() {
+        this.tutorialSlideIdx = 0;
+        document.getElementById('modal-tutorial').classList.remove('hidden');
+        this.renderTutorialSlide();
+      }
+
+      renderTutorialSlide() {
+        const slides = [
+          { icon: '🎯', title: '1. 승리 목표', desc: '8x8 전술 레이더에서 상대방의 함선 4척을 먼저 모두 격침시키는 사람이 승리합니다.' },
+          { icon: '🚢', title: '2. 함대 배치', desc: '내 진지에 4척의 함선을 가로/세로 방향으로 배치합니다. [자동 배치 🎲]를 사용하면 1초 만에 완료됩니다.' },
+          { icon: '📍', title: '3. 핀 마커 & 1발 턴', desc: '🔴 빨간색 핀 = 명중 (Hit) / ⚪ 흰색 핀 = 빗나감 (Miss).<br>명중 여부와 상관없이 무조건 1발씩 번갈아 사격합니다!' },
+          { icon: '🌐', title: '4. 2기기 룸코드 대전 & 모바일 탭', desc: '스마트폰 2대 간 6자리 방 코드로 원격 대전이 가능하며, 상단 탭으로 맵을 넘겨볼 수 있습니다!' }
+        ];
+        const slide = slides[this.tutorialSlideIdx];
+        document.getElementById('tutorial-slide-container').innerHTML = `
+          <div class="tutorial-card">
+            <div class="tut-icon">${slide.icon}</div>
+            <h3 class="tut-slide-title">${slide.title}</h3>
+            <p class="tut-slide-desc">${slide.desc}</p>
+          </div>
+        `;
+        document.getElementById('tutorial-dots').innerHTML = slides.map((_, i) => `<div class="dot ${i === this.tutorialSlideIdx ? 'active' : ''}"></div>`).join('');
+        document.getElementById('btn-tut-prev').style.visibility = this.tutorialSlideIdx === 0 ? 'hidden' : 'visible';
+        document.getElementById('btn-tut-next').textContent = this.tutorialSlideIdx === slides.length - 1 ? '이해했습니다! 👍' : '다음 ▶';
+      }
+
+      showAnswerSheetModal() {
+        document.getElementById('modal-gameover').classList.add('hidden');
+        document.getElementById('modal-answer-sheet').classList.remove('hidden');
+        const oppBoard = (this.mode === GAME_MODES.PASS_AND_PLAY && this.activePlayerIndex === 1) ? this.player1Board : this.player2Board;
+        this.ui.renderAnswerSheetBoard(oppBoard);
+      }
+
+      showScreen(screenId) {
+        document.querySelectorAll('.screen').forEach(s => s.classList.add('hidden'));
+        document.getElementById(screenId).classList.remove('hidden');
+        document.getElementById('modal-gameover').classList.add('hidden');
+      }
+
+      backToMenu() {
+        this.currentPhase = 'MODE_SELECT';
+        if (this.net) { this.net.disconnect(); this.net = null; }
+        this.showScreen('screen-menu');
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', () => { 
+      // Detect KakaoTalk In-App Browser on iOS/Android
+      const ua = navigator.userAgent || '';
+      if (ua.indexOf('KAKAOTALK') !== -1 || ua.indexOf('KakaoTalk') !== -1) {
+        const banner = document.getElementById('kakaotalk-banner');
+        if (banner) banner.classList.remove('hidden');
+      }
+      window.game = new GameController(); 
+    });
+  </script>
+</body>
+</html>
