@@ -1,13 +1,13 @@
 // Battleship Configuration Constants
 
-export const GRID_SIZE = 8; // Default 8x8 grid as requested
+export const GRID_SIZE = 8; // 8x8 tactical sea grid
 export const PRODUCTION_URL = 'https://ms-hit.vercel.app/';
 
 export const SHIPS_CONFIG = [
-  { id: 'carrier', name: '항공모함 (Carrier)', shortName: '항공모함', size: 5, color: '#eaf6ff', icon: '🚢' },
-  { id: 'battleship', name: '전함 (Battleship)', shortName: '전함', size: 4, color: '#5ad2ff', icon: '⚔️' },
-  { id: 'cruiser', name: '순양함 (Cruiser)', shortName: '순양함', size: 3, color: '#ffd15c', icon: '🛡️' },
-  { id: 'destroyer', name: '구축함 (Destroyer)', shortName: '구축함', size: 2, color: '#ff5e4d', icon: '🚀' }
+  { id: 'carrier', name: '항공모함', shortName: '항공모함', size: 5, color: '#e6f1ff', hullClass: 'hull-carrier' },
+  { id: 'battleship', name: '전함', shortName: '전함', size: 4, color: '#6ec8ff', hullClass: 'hull-battleship' },
+  { id: 'cruiser', name: '순양함', shortName: '순양함', size: 3, color: '#f4c553', hullClass: 'hull-cruiser' },
+  { id: 'destroyer', name: '구축함', shortName: '구축함', size: 2, color: '#f06458', hullClass: 'hull-destroyer' }
 ];
 
 export const GAME_MODES = {
@@ -19,6 +19,6 @@ export const GAME_MODES = {
 export const CELL_STATES = {
   EMPTY: 0,
   SHIP: 1,
-  HIT: 2,   // Classic Red Peg
-  MISS: 3   // Classic White Peg
+  HIT: 2,   // Coral-Red Hit Peg
+  MISS: 3   // Ivory-White Miss Peg
 };

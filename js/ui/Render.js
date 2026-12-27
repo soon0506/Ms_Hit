@@ -154,11 +154,10 @@ export class UIRenderer {
           if (hullClass) cell.classList.add(hullClass);
 
           if (isBow) {
-            const badge = document.createElement('span');
-            badge.className = 'ship-cell-badge';
-            badge.setAttribute('aria-hidden', 'true');
-            badge.textContent = ship.icon;
-            cell.appendChild(badge);
+            const bridge = document.createElement('span');
+            bridge.className = 'ship-bridge';
+            bridge.setAttribute('aria-hidden', 'true');
+            cell.appendChild(bridge);
           }
 
           if (selectedShip && selectedShip.placed && selectedShip.id === ship.id) {
@@ -247,13 +246,13 @@ export class UIRenderer {
       if (cellData.state === CELL_STATES.HIT) {
         const peg = document.createElement('div');
         peg.className = 'peg peg-red';
-        peg.title = '명중 (Hit)';
+        peg.title = '명중';
         cell.appendChild(peg);
         labelParts.push('명중');
       } else if (cellData.state === CELL_STATES.MISS) {
         const peg = document.createElement('div');
         peg.className = 'peg peg-white';
-        peg.title = '빗나감 (Miss)';
+        peg.title = '빗나감';
         cell.appendChild(peg);
         labelParts.push('빗나감');
       }
@@ -283,13 +282,13 @@ export class UIRenderer {
         cell.classList.add('disabled-radar');
       }
 
-      let label = `${coord} 타격 가능`;
+      let label = `${coord} 공격 가능`;
 
       if (isShot) {
         if (cellData.state === CELL_STATES.HIT) {
           const peg = document.createElement('div');
           peg.className = 'peg peg-red';
-          peg.title = '명중 (Hit)';
+          peg.title = '명중';
           cell.appendChild(peg);
           label = `${coord} 명중`;
 
@@ -297,13 +296,13 @@ export class UIRenderer {
             const ship = opponentBoard.getShipById(cellData.shipId);
             if (ship && ship.isSunk()) {
               cell.classList.add('ship-sunk');
-              label = `${coord} ${ship.shortName} 침몰`;
+              label = `${coord} ${ship.shortName} 격침`;
             }
           }
         } else if (cellData.state === CELL_STATES.MISS) {
           const peg = document.createElement('div');
           peg.className = 'peg peg-white';
-          peg.title = '빗나감 (Miss)';
+          peg.title = '빗나감';
           cell.appendChild(peg);
           label = `${coord} 빗나감`;
         }
@@ -375,22 +374,19 @@ export class UIRenderer {
 
       const info = document.createElement('div');
       info.className = 'ship-info';
-      const iconSpan = document.createElement('span');
-      iconSpan.setAttribute('aria-hidden', 'true');
-      iconSpan.textContent = ship.icon;
       const nameSpan = document.createElement('span');
       nameSpan.textContent = ship.shortName;
       const sizeSpan = document.createElement('span');
       sizeSpan.className = 'ship-size-label';
       sizeSpan.textContent = `${ship.size}칸`;
-      info.append(iconSpan, nameSpan, sizeSpan);
+      info.append(nameSpan, sizeSpan);
 
       const status = document.createElement('span');
       status.className = 'ship-status';
       if (isSelected) {
-        status.textContent = ship.placed ? '수정 중' : '배치 중';
+        status.textContent = ship.placed ? '수정' : '배치 중';
       } else if (ship.placed) {
-        status.textContent = '완료 ✓';
+        status.textContent = '완료';
       } else {
         status.textContent = '대기';
       }
@@ -437,10 +433,12 @@ export class UIRenderer {
       item.style.borderLeftColor = ship.color;
 
       const left = document.createElement('span');
-      left.textContent = `${ship.icon} ${ship.name}`;
+      left.className = 'status-ship-name';
+      left.textContent = ship.name;
 
       const right = document.createElement('span');
-      right.textContent = sunk ? '🚨 침몰' : '✅ 무사';
+      right.className = `status-state ${sunk ? 'status-state-sunk' : 'status-state-alive'}`;
+      right.textContent = sunk ? '격침' : '건재';
 
       item.append(left, right);
       list.appendChild(item);
@@ -449,45 +447,43 @@ export class UIRenderer {
     container.append(title, list);
   }
 
-  // Privacy Overlay (Pass & Play Automatic Security Curtain using Native <dialog>)
-  showPrivacyOverlay(nextPlayerName, onReady) {
+  // Privacy Overlay (Pass & Play Turn Handoff Curtain using Native <dialog>)
+  showPrivacyOverlay(nextPlayerName, onReady, stepNote = '기기를 넘긴 뒤 아래 버튼을 눌러 화면을 여세요.') {
     const dialog = this.privacyOverlayEl;
     if (!dialog) return;
 
     dialog.innerHTML = '';
 
     const card = document.createElement('div');
-    card.className = 'overlay-card glow-box';
+    card.className = 'overlay-card';
 
-    const icon = document.createElement('div');
-    icon.className = 'overlay-icon';
-    icon.setAttribute('aria-hidden', 'true');
-    icon.textContent = '🔒';
+    const emblem = document.createElement('div');
+    emblem.className = 'result-emblem emblem-lock';
+    emblem.setAttribute('aria-hidden', 'true');
+    emblem.innerHTML =
+      '<svg class="ui-icon" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
+
+    const eyebrow = document.createElement('p');
+    eyebrow.className = 'modal-eyebrow';
+    eyebrow.textContent = '화면 가림막';
 
     const heading = document.createElement('h1');
     heading.id = 'privacy-title';
     heading.className = 'dialog-heading';
-    heading.textContent = '턴 완료 및 보안 가림막';
-
-    const pMain = document.createElement('p');
-    pMain.style.marginTop = '12px';
-    const strongName = document.createElement('strong');
-    strongName.className = 'highlight-pname';
-    strongName.textContent = nextPlayerName;
-    pMain.append(strongName, document.createTextNode(' 님에게 기기를 전달하세요.'));
+    heading.textContent = `${nextPlayerName} 차례`;
 
     const pSub = document.createElement('p');
     pSub.className = 'sub-text';
-    pSub.textContent = '상대방이 준비되면 아래 버튼을 눌러 다음 턴을 진행하세요.';
+    pSub.textContent = stepNote;
 
     const btn = document.createElement('button');
     btn.id = 'btn-ready-turn';
     btn.type = 'button';
     btn.className = 'btn btn-primary btn-large';
     btn.autofocus = true;
-    btn.textContent = '턴 확인 및 맵 열기 🔓';
+    btn.textContent = '화면 열기';
 
-    card.append(icon, heading, pMain, pSub, btn);
+    card.append(emblem, eyebrow, heading, pSub, btn);
     dialog.appendChild(card);
 
     const preventCancel = (e) => e.preventDefault();

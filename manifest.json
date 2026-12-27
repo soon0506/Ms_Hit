@@ -1,11 +1,11 @@
 {
-  "name": "배틀쉽 (Battleship) - 해상 전술 지휘소",
+  "name": "배틀쉽",
   "short_name": "배틀쉽",
-  "description": "스마트폰과 PC에서 즐기는 모던 배틀쉽 웹 보드게임. 1기기 턴대결, 2기기 실시간 원격 연동, QR 공유 및 스마트 AI 지원.",
+  "description": "폰 하나로 번갈아 즐기거나 AI·친구와 실시간으로 대결하는 8×8 해상 전술 보드게임",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#0c338a",
-  "theme_color": "#0c338a",
+  "background_color": "#06132f",
+  "theme_color": "#081a42",
   "orientation": "portrait",
   "icons": [
     {

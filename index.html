@@ -3,16 +3,15 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>배틀쉽 (Battleship) - 사이버 해군 전술 지휘소</title>
-  
-  <!-- SEO & Meta -->
-  <meta name="description" content="스마트폰과 PC에서 즐기는 모던 배틀쉽(Battleship) 웹 보드게임. 1기기 턴대결, 2기기 실시간 원격 연동, QR 공유 및 스마트 AI 지원.">
-  <meta name="theme-color" content="#0c338a">
+  <title>배틀쉽 — 8×8 해상 전술 보드게임</title>
 
-  <!-- Google Fonts -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <!-- SEO & Meta -->
+  <meta name="description" content="폰 하나로 번갈아 즐기거나 AI, 친구와 실시간으로 대결하는 8×8 배틀쉽 보드게임. 방 코드와 인앱 QR 스캔 지원.">
+  <meta name="theme-color" content="#081a42">
+
+  <!-- Pretendard Korean Typography -->
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 
   <!-- Stylesheets -->
   <link rel="stylesheet" href="css/style.css">
@@ -32,66 +31,112 @@
 </head>
 <body>
 
-  <!-- Canvas for Explosion & Radar FX -->
+  <!-- Canvas for Hit / Splash FX -->
   <canvas id="fx-canvas" aria-hidden="true"></canvas>
 
   <div class="app-container">
-    <!-- Header -->
+    <!-- Top Navigation Bar -->
     <header class="app-header">
       <div class="brand">
-        <img src="icons/icon-180.png" class="brand-logo" width="34" height="34" alt="">
-        <h1 class="brand-title">BATTLESHIP</h1>
+        <img src="icons/icon-180.png" class="brand-logo" width="32" height="32" alt="">
+        <h1 class="brand-title">배틀쉽</h1>
       </div>
       <div class="header-actions">
-        <button id="btn-tutorial" type="button" class="btn btn-small">❓ 방법</button>
-        <button id="btn-audio-toggle" type="button" class="btn btn-small" aria-pressed="false">🔊 SOUND</button>
-        <button id="btn-restart" type="button" class="btn btn-small btn-pause hidden">⏸ 일시정지</button>
+        <button id="btn-tutorial" type="button" class="btn btn-ghost btn-header">
+          <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 0 1 4.8.9c0 1.6-2.3 2.1-2.3 3.6"/><circle cx="12" cy="17.2" r="0.6" fill="currentColor" stroke="none"/></svg>
+          <span>규칙</span>
+        </button>
+        <button id="btn-audio-toggle" type="button" class="btn btn-ghost btn-header" aria-pressed="false">
+          <svg class="ui-icon icon-sound-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 6a8.5 8.5 0 0 1 0 12"/></svg>
+          <svg class="ui-icon icon-sound-off hidden" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="m21 9-6 6"/><path d="m15 9 6 6"/></svg>
+          <span class="audio-label">소리</span>
+        </button>
+        <button id="btn-restart" type="button" class="btn btn-ghost btn-header btn-pause hidden">
+          <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
+          <span class="pause-label">일시정지</span>
+        </button>
       </div>
     </header>
 
     <!-- Main Screens Container -->
     <main class="main-content">
 
-      <!-- 1. Mode Select Menu Screen -->
+      <!-- 1. Home / Mode Select Screen -->
       <section id="screen-menu" class="screen">
-        <div class="menu-card">
+        <div class="menu-shell">
           <div class="menu-hero">
-            <img src="icons/icon-180.png" class="menu-hero-icon" width="76" height="76" alt="">
+            <img src="icons/icon-180.png" class="menu-hero-icon" width="72" height="72" alt="">
+            <div class="menu-hero-copy">
+              <h2 class="menu-title">배틀쉽</h2>
+              <p class="menu-subtitle">8×8 해상 전술 보드게임</p>
+            </div>
           </div>
-          <h2 class="menu-title">전술 지휘소 접속</h2>
-          <p class="menu-subtitle">딸과 함께 즐기는 고전 배틀쉽 함대전 보드게임</p>
 
           <!-- Auto-Saved Game Resume Banner -->
           <div id="resume-game-box" class="resume-box hidden">
-            <button id="btn-resume-game" type="button" class="btn btn-large btn-resume">
-              <span class="resume-main">▶ 진행 중인 게임 이어하기</span>
-              <span id="resume-game-meta" class="resume-meta"></span>
+            <button id="btn-resume-game" type="button" class="mode-card mode-card-resume">
+              <span class="mode-icon-tile tile-amber" aria-hidden="true">
+                <svg class="ui-icon" viewBox="0 0 24 24"><path d="M7 5.5 19 12 7 18.5V5.5Z" fill="currentColor" stroke="none"/></svg>
+              </span>
+              <span class="mode-copy">
+                <span class="mode-name">진행 중인 게임 이어하기</span>
+                <span id="resume-game-meta" class="mode-desc"></span>
+              </span>
             </button>
-            <button id="btn-discard-save" type="button" class="btn btn-small btn-discard-save" aria-label="저장된 게임 삭제" title="저장된 게임 삭제">
-              ✕
+            <button id="btn-discard-save" type="button" class="btn-discard-save" aria-label="저장된 게임 삭제" title="저장된 게임 삭제">
+              <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6 18 18"/><path d="M18 6 6 18"/></svg>
             </button>
           </div>
 
-          <div class="mode-buttons">
-            <button id="btn-mode-pass" type="button" class="btn btn-large btn-primary">
-              📱 기기 1대 모드 (Pass &amp; Play)
+          <!-- Primary Game Modes -->
+          <div class="mode-list">
+            <button id="btn-mode-pass" type="button" class="mode-card mode-card-primary">
+              <span class="mode-icon-tile tile-primary" aria-hidden="true">
+                <svg class="ui-icon" viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="18" rx="2.5"/><path d="M10 17.5h4"/><path d="M9.5 9.5 12 7l2.5 2.5"/><path d="M14.5 13.5 12 16l-2.5-2.5"/></svg>
+              </span>
+              <span class="mode-copy">
+                <span class="mode-name">둘이서 한 폰으로</span>
+                <span class="mode-desc">차례마다 가림막으로 번갈아 플레이</span>
+              </span>
+              <svg class="mode-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
             </button>
-            <button id="btn-mode-ai" type="button" class="btn btn-large">
-              🤖 인공지능 대전 (vs AI)
+
+            <button id="btn-mode-ai" type="button" class="mode-card">
+              <span class="mode-icon-tile tile-sky" aria-hidden="true">
+                <svg class="ui-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 2v3"/><path d="M12 19v3"/><path d="M2 12h3"/><path d="M19 12h3"/></svg>
+              </span>
+              <span class="mode-copy">
+                <span class="mode-name">AI와 대결</span>
+                <span class="mode-desc">혼자 즐기는 전술 함대전</span>
+              </span>
+              <svg class="mode-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
             </button>
-            <button id="btn-mode-remote" type="button" class="btn btn-large">
-              🌐 기기 2대 실시간 연결 (Room Code)
+
+            <button id="btn-mode-remote" type="button" class="mode-card">
+              <span class="mode-icon-tile tile-cobalt" aria-hidden="true">
+                <svg class="ui-icon" viewBox="0 0 24 24"><path d="M8.5 14.5A4.5 4.5 0 0 1 12 13a4.5 4.5 0 0 1 3.5 1.5"/><path d="M5.5 11.5A8.5 8.5 0 0 1 12 8.5a8.5 8.5 0 0 1 6.5 3"/><circle cx="12" cy="17.5" r="1.4" fill="currentColor" stroke="none"/></svg>
+              </span>
+              <span class="mode-copy">
+                <span class="mode-name">친구와 따로 연결</span>
+                <span class="mode-desc">방 코드 · QR로 두 기기 실시간 대전</span>
+              </span>
+              <svg class="mode-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
             </button>
-            <div class="menu-qr-row">
-              <button id="btn-open-qr" type="button" class="btn btn-large btn-qr-share">
-                📲 QR 공유
-              </button>
-              <button id="btn-scan-room-qr" type="button" class="btn btn-large btn-qr-scan">
-                📷 방 QR 스캔
-              </button>
-            </div>
-            <button id="btn-menu-tutorial" type="button" class="btn btn-large btn-subtle">
-              📖 초보자 가이드 &amp; 카드 뉴스
+          </div>
+
+          <!-- Secondary Utility Dock -->
+          <div class="menu-utility-row">
+            <button id="btn-open-qr" type="button" class="utility-tile">
+              <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><path d="M14 14h2v2h-2zM18 14h2v2h-2zM16 16h2v2h-2zM14 18h2v2h-2zM18 18h2v2h-2z" fill="currentColor" stroke="none"/></svg>
+              <span>QR 공유</span>
+            </button>
+            <button id="btn-scan-room-qr" type="button" class="utility-tile utility-tile-accent">
+              <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2"/><path d="M16 4h2a2 2 0 0 1 2 2v2"/><path d="M20 16v2a2 2 0 0 1-2 2h-2"/><path d="M8 20H6a2 2 0 0 1-2-2v-2"/><path d="M7 12h10"/></svg>
+              <span>방 스캔</span>
+            </button>
+            <button id="btn-menu-tutorial" type="button" class="utility-tile">
+              <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11a3 3 0 0 1 3 3v13l-4-2.5L11 20H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1Z"/><path d="M8 9h7"/><path d="M8 13h5"/></svg>
+              <span>게임 방법</span>
             </button>
           </div>
         </div>
@@ -99,45 +144,47 @@
 
       <!-- 2. Fleet Placement Screen -->
       <section id="screen-placement" class="screen hidden">
-        <h2 id="placement-title" class="panel-title placement-main-title">함대 배치 단계</h2>
+        <div class="stage-header">
+          <h2 id="placement-title" class="stage-title">함대 배치</h2>
+        </div>
 
         <!-- Live Contextual Placement Guide Bar -->
         <div id="placement-guide" class="placement-guide" role="status" aria-live="polite">
           <span id="placement-progress" class="placement-progress">0/4</span>
-          <span id="placement-hint" class="placement-hint">배치할 함선을 선택하고 격자를 터치하거나 드래그하세요.</span>
-          <button id="btn-unplace-selected" type="button" class="btn btn-tiny hidden">도크로 회수</button>
+          <span id="placement-hint" class="placement-hint">놓을 칸을 누르거나 끌어 배치하세요.</span>
+          <button id="btn-unplace-selected" type="button" class="btn btn-tiny btn-ghost hidden">회수</button>
         </div>
 
         <div class="placement-layout">
           <!-- Ship Dock Panel -->
           <div class="panel dock-panel">
             <div class="dock-header">
-              <h3 class="panel-title">보유 함선</h3>
-              <span class="dock-subtip">탭하여 선택 · 배치 후 다시 눌러 수정</span>
+              <h3 class="panel-title">내 함대</h3>
+              <span class="dock-subtip">선택 후 배치 · 탭하면 회전</span>
             </div>
             <div id="ship-dock" class="ship-dock"></div>
           </div>
 
           <!-- Placement Board Panel -->
           <div class="panel board-panel">
-            <div id="placement-grid" class="grid-container placement-grid" role="grid" aria-label="아군 함대 배치 격자"></div>
+            <div id="placement-grid" class="grid-container placement-grid" role="grid" aria-label="내 함대 배치 보드"></div>
             <div class="controls-row">
-              <button id="btn-rotate" type="button" class="btn btn-small btn-rotate-toggle">🔄 방향: 가로 ↔</button>
-              <button id="btn-auto-place" type="button" class="btn btn-small">🎲 자동 배치</button>
-              <button id="btn-reset-place" type="button" class="btn btn-small">↺ 초기화</button>
+              <button id="btn-rotate" type="button" class="btn btn-small btn-rotate-toggle">가로 방향</button>
+              <button id="btn-auto-place" type="button" class="btn btn-small">자동 배치</button>
+              <button id="btn-reset-place" type="button" class="btn btn-small">초기화</button>
             </div>
             <p class="placement-micro-tip">
-              💡 <strong>팁:</strong> 빈 칸을 <strong>터치/드래그</strong>해 배치 · 배치된 함선을 <strong>다시 탭하면 회전</strong>, <strong>끌면 이동</strong> (PC: 우클릭 또는 <kbd>R</kbd> 회전)
+              빈 칸을 눌러 배치 · 놓은 함선을 탭하면 회전, 끌면 이동 (단축키 <kbd>R</kbd>)
             </p>
           </div>
 
           <!-- Start Battle CTA Panel -->
           <div class="start-panel">
             <button id="btn-start-battle" type="button" class="btn btn-primary btn-large start-battle-btn" disabled>
-              작전 시작 (Battle Start) ⚔️
+              전투 시작
             </button>
             <p id="p2p-waiting-banner" class="p2p-waiting hidden" role="status" aria-live="polite">
-              ⏳ 상대방이 함대를 배치 중입니다. 완료되면 자동으로 전투가 시작됩니다...
+              상대방이 함대를 배치하는 중입니다. 완료되면 바로 시작됩니다.
             </p>
           </div>
         </div>
@@ -148,23 +195,23 @@
         <div id="turn-banner" class="turn-banner" role="status" aria-live="polite"></div>
 
         <div class="battle-layout">
-          <!-- Targeting Radar Grid -->
+          <!-- Attack Grid -->
           <div class="panel radar-panel">
             <div class="panel-heading-row">
               <span class="panel-role-pill role-attack">공격</span>
-              <h2 class="panel-title">🎯 적군 타격 레이더</h2>
+              <h2 class="panel-title">적 해역</h2>
             </div>
-            <div id="target-grid" class="grid-container target-grid-box" role="grid" aria-label="적군 타격 레이더 격자"></div>
+            <div id="target-grid" class="grid-container target-grid-box" role="grid" aria-label="적 해역 공격 보드"></div>
             <div id="opp-fleet-status" class="fleet-status-wrap"></div>
           </div>
 
-          <!-- My Fleet Grid -->
+          <!-- Defense Grid -->
           <div class="panel fleet-panel">
             <div class="panel-heading-row">
               <span class="panel-role-pill role-defense">수비</span>
-              <h2 class="panel-title">🛡️ 아군 함대 진지</h2>
+              <h2 class="panel-title">내 해역</h2>
             </div>
-            <div id="player-grid" class="grid-container" role="grid" aria-label="아군 함대 진지 격자"></div>
+            <div id="player-grid" class="grid-container" role="grid" aria-label="내 해역 수비 보드"></div>
             <div id="my-fleet-status" class="fleet-status-wrap"></div>
           </div>
         </div>
@@ -179,24 +226,24 @@
   <!-- In-Game Pause & Safe Exit Modal -->
   <dialog id="modal-pause" class="app-dialog" closedby="any" aria-labelledby="pause-dialog-title">
     <div class="overlay-card pause-card">
-      <div id="pause-status-badge" class="modal-badge">GAME PAUSED</div>
-      <h1 id="pause-dialog-title" class="dialog-heading">⏸ 게임 일시정지</h1>
-      <p id="pause-status-desc" class="sub-text">현재 진행 중인 게임 상태는 안전하게 유지되고 있습니다.</p>
+      <p id="pause-status-badge" class="modal-eyebrow">자동 저장됨</p>
+      <h1 id="pause-dialog-title" class="dialog-heading">잠시 멈춤</h1>
+      <p id="pause-status-desc" class="sub-text">현재 보드와 차례가 그대로 유지됩니다.</p>
 
       <div class="pause-actions">
         <button id="btn-pause-resume" type="button" class="btn btn-primary btn-large" autofocus>
-          ▶ 게임 계속하기
+          계속하기
         </button>
 
         <div class="pause-quick-row">
-          <button id="btn-pause-tutorial" type="button" class="btn btn-small">❓ 게임 방법</button>
-          <button id="btn-pause-audio" type="button" class="btn btn-small" aria-pressed="false">🔊 SOUND</button>
+          <button id="btn-pause-tutorial" type="button" class="btn btn-small">게임 방법</button>
+          <button id="btn-pause-audio" type="button" class="btn btn-small" aria-pressed="false">소리 켜짐</button>
         </div>
 
         <div class="pause-danger-zone">
           <p id="pause-exit-warning" class="pause-exit-warning" role="status" aria-live="polite"></p>
           <button id="btn-pause-exit" type="button" class="btn btn-large btn-danger-outline" aria-describedby="pause-exit-warning">
-            🏠 메인 메뉴로 나가기
+            메인으로 나가기
           </button>
         </div>
       </div>
@@ -206,9 +253,9 @@
   <!-- Main Screen QR Share Modal -->
   <dialog id="modal-qr" class="app-dialog" closedby="any" aria-labelledby="qr-dialog-title">
     <div class="overlay-card qr-card">
-      <div class="modal-badge">INSTANT SHARE</div>
-      <h1 id="qr-dialog-title" class="dialog-heading">📲 옆 사람에게 QR 공유</h1>
-      <p class="sub-text">상대방 스마트폰 카메라로 QR을 비추면 바로 배틀쉽에 접속할 수 있어요!</p>
+      <p class="modal-eyebrow">앱 주소 공유</p>
+      <h1 id="qr-dialog-title" class="dialog-heading">친구에게 공유</h1>
+      <p class="sub-text">카메라로 QR을 비추면 바로 배틀쉽이 열립니다.</p>
 
       <div class="qr-frame-wrap">
         <div id="qr-code-mount" class="qr-frame"></div>
@@ -222,29 +269,30 @@
       <div class="qr-actions">
         <span class="copy-control">
           <button id="btn-copy-qr-url" type="button" class="btn btn-primary" command="--copy" commandfor="qr-share-url">
-            📋 링크 복사
+            링크 복사
           </button>
           <span class="copy-tip" role="status"></span>
         </span>
         <button id="btn-native-share" type="button" class="btn hidden">
-          📤 공유하기
+          공유하기
         </button>
       </div>
 
-      <button id="btn-close-qr" type="button" class="btn btn-small modal-close-full">닫기 ✕</button>
+      <button id="btn-close-qr" type="button" class="btn btn-ghost btn-small modal-close-full">닫기</button>
     </div>
   </dialog>
 
   <!-- Remote P2P Room Modal -->
   <dialog id="modal-remote" class="app-dialog" closedby="any" aria-labelledby="remote-dialog-title">
     <div class="overlay-card">
-      <h1 id="remote-dialog-title" class="dialog-heading">🌐 2기기 실시간 원격 연결</h1>
-      <p class="sub-text">방을 만들거나 상대방의 6자리 방 코드·초대 링크·QR로 바로 접속하세요.</p>
+      <p class="modal-eyebrow">두 기기 실시간 대전</p>
+      <h1 id="remote-dialog-title" class="dialog-heading">친구와 연결</h1>
+      <p class="sub-text">새 방을 열거나 상대방의 방 코드·QR로 바로 입장하세요.</p>
 
       <div class="remote-controls">
-        <button id="btn-create-room" type="button" class="btn btn-primary">새 방 만들기 (Create Room)</button>
+        <button id="btn-create-room" type="button" class="btn btn-primary">새 방 만들기</button>
         <div class="room-join-row">
-          <label for="input-room-code" class="visually-hidden">6자리 방 코드 또는 초대 링크</label>
+          <label for="input-room-code" class="visually-hidden">방 코드 6자리 또는 초대 링크</label>
           <input
             id="input-room-code"
             class="room-code-input selectable"
@@ -253,27 +301,28 @@
             autocomplete="off"
             autocapitalize="characters"
             spellcheck="false"
-            placeholder="방 코드 6자리 / 링크 붙여넣기"
+            placeholder="방 코드 6자리 또는 링크"
           >
-          <button id="btn-join-room" type="button" class="btn btn-primary">접속</button>
+          <button id="btn-join-room" type="button" class="btn btn-primary">입장</button>
         </div>
         <button id="btn-remote-scan-qr" type="button" class="btn btn-qr-scan">
-          📷 카메라로 방 QR 스캔하기
+          <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2"/><path d="M16 4h2a2 2 0 0 1 2 2v2"/><path d="M20 16v2a2 2 0 0 1-2 2h-2"/><path d="M8 20H6a2 2 0 0 1-2-2v-2"/><path d="M7 12h10"/></svg>
+          <span>방 QR 스캔</span>
         </button>
       </div>
 
       <div id="remote-status" class="remote-status" role="status" aria-live="polite"></div>
 
-      <button id="btn-close-remote" type="button" class="btn btn-small modal-close-full">닫기 ✕</button>
+      <button id="btn-close-remote" type="button" class="btn btn-ghost btn-small modal-close-full">닫기</button>
     </div>
   </dialog>
 
   <!-- In-App Camera QR Scanner Modal (Native BarcodeDetector + jsQR iOS Fallback) -->
   <dialog id="modal-qr-scanner" class="app-dialog" closedby="any" aria-labelledby="scanner-dialog-title">
     <div class="overlay-card scanner-card">
-      <div class="modal-badge">IN-APP QR SCANNER</div>
-      <h1 id="scanner-dialog-title" class="dialog-heading">📷 방 QR 코드 스캔</h1>
-      <p class="sub-text">상대방 화면의 방 QR을 비추면 앱 안에서 바로 입장합니다.</p>
+      <p class="modal-eyebrow">앱 내 카메라 스캔</p>
+      <h1 id="scanner-dialog-title" class="dialog-heading">방 QR 스캔</h1>
+      <p class="sub-text">상대방 화면의 방 QR을 비추면 바로 연결됩니다.</p>
 
       <div class="scanner-viewport">
         <video id="qr-scanner-video" class="scanner-video" autoplay playsinline muted></video>
@@ -287,68 +336,69 @@
       </div>
 
       <p id="qr-scanner-status" class="scanner-status" role="status" aria-live="polite">
-        카메라를 준비하는 중...
+        카메라를 준비하는 중입니다.
       </p>
 
       <div class="scanner-actions">
         <label for="qr-file-input" class="visually-hidden">QR 코드 사진 파일 선택</label>
         <input id="qr-file-input" type="file" accept="image/*" class="visually-hidden">
         <button id="btn-scan-from-file" type="button" class="btn btn-small">
-          🖼️ 사진에서 QR 읽기
+          사진에서 읽기
         </button>
         <button id="btn-retry-camera" type="button" class="btn btn-small btn-primary hidden">
-          🔄 카메라 다시 켜기
+          카메라 다시 켜기
         </button>
       </div>
 
-      <button id="btn-close-scanner" type="button" class="btn btn-small modal-close-full">닫기 ✕</button>
+      <button id="btn-close-scanner" type="button" class="btn btn-ghost btn-small modal-close-full">닫기</button>
     </div>
   </dialog>
 
   <!-- Game Over Modal with Answer Sheet Review & Rematch -->
   <dialog id="modal-gameover" class="app-dialog" closedby="closerequest" aria-labelledby="gameover-winner">
-    <div class="overlay-card glow-box">
-      <div id="gameover-icon" class="overlay-icon" aria-hidden="true">🎖️</div>
-      <h1 id="gameover-winner" class="dialog-heading">축하합니다!</h1>
-      <p id="gameover-desc" class="sub-text">모든 적 전함을 성공적으로 격침시켰습니다.</p>
-      
+    <div class="overlay-card">
+      <div id="gameover-icon" class="result-emblem" aria-hidden="true"></div>
+      <h1 id="gameover-winner" class="dialog-heading">승리했습니다</h1>
+      <p id="gameover-desc" class="sub-text">상대 함선을 모두 격침했습니다.</p>
+
       <div class="gameover-actions">
-        <button id="btn-view-answers" type="button" class="btn btn-primary btn-large">📋 정답 확인 (적 함대 전체 배치 보기)</button>
-        <button id="btn-rematch" type="button" class="btn btn-large">🔄 같은 모드로 다시 하기</button>
-        <button id="btn-gameover-menu" type="button" class="btn btn-large btn-subtle">메인 메뉴로 돌아가기</button>
+        <button id="btn-view-answers" type="button" class="btn btn-primary btn-large">상대 배치 보기</button>
+        <button id="btn-rematch" type="button" class="btn btn-large">한 판 더 하기</button>
+        <button id="btn-gameover-menu" type="button" class="btn btn-ghost btn-large">메인으로</button>
       </div>
     </div>
   </dialog>
 
   <!-- Final Answer Sheet Review Overlay -->
   <dialog id="modal-answer-sheet" class="app-dialog" closedby="any" aria-labelledby="answer-dialog-title">
-    <div class="overlay-card glow-box answer-card">
-      <h1 id="answer-dialog-title" class="dialog-heading">📋 최종 게임 결과 &amp; 정답 배치표</h1>
-      <p id="answer-sheet-subtitle" class="sub-text">상대방의 실제 함대 위치와 나의 공격 명중/빗나감 기록입니다.</p>
+    <div class="overlay-card answer-card">
+      <p class="modal-eyebrow">전투 기록</p>
+      <h1 id="answer-dialog-title" class="dialog-heading">배치 결과</h1>
+      <p id="answer-sheet-subtitle" class="sub-text">상대 함선 위치와 공격 기록입니다.</p>
 
       <div id="answer-sheet-tabs" class="answer-tabs hidden"></div>
 
       <div class="answer-board-wrap">
-        <div class="panel">
-          <h2 id="answer-sheet-board-title" class="panel-title">🗺️ 적 함대 실제 정답 보드 (Answer Sheet)</h2>
+        <div class="panel answer-board-panel">
+          <h2 id="answer-sheet-board-title" class="panel-title">상대 함대 배치</h2>
           <div id="answer-grid" class="grid-container"></div>
         </div>
       </div>
 
       <div class="answer-actions">
-        <button id="btn-answer-rematch" type="button" class="btn btn-primary">🔄 다시 하기</button>
-        <button id="btn-answer-menu" type="button" class="btn">🏠 메인 메뉴</button>
-        <button id="btn-close-answer" type="button" class="btn btn-small">닫기</button>
+        <button id="btn-answer-rematch" type="button" class="btn btn-primary">한 판 더 하기</button>
+        <button id="btn-answer-menu" type="button" class="btn">메인으로</button>
+        <button id="btn-close-answer" type="button" class="btn btn-ghost btn-small">닫기</button>
       </div>
     </div>
   </dialog>
 
-  <!-- Card News Tutorial Modal -->
+  <!-- How To Play Modal -->
   <dialog id="modal-tutorial" class="app-dialog" closedby="any" aria-labelledby="tutorial-title">
-    <div class="overlay-card glow-box tutorial-modal-card">
+    <div class="overlay-card tutorial-modal-card">
       <div class="tutorial-header">
-        <span class="tutorial-badge">CARD NEWS</span>
-        <h1 id="tutorial-title" class="dialog-heading">게임 방법 &amp; 규칙</h1>
+        <p class="modal-eyebrow">플레이 가이드</p>
+        <h1 id="tutorial-title" class="dialog-heading">게임 방법</h1>
       </div>
 
       <div class="tutorial-body">
@@ -356,12 +406,12 @@
       </div>
 
       <div class="tutorial-nav">
-        <button id="btn-tut-prev" type="button" class="btn btn-small">◀ 이전</button>
+        <button id="btn-tut-prev" type="button" class="btn btn-ghost btn-small">이전</button>
         <div id="tutorial-dots" class="tutorial-dots" aria-hidden="true"></div>
-        <button id="btn-tut-next" type="button" class="btn btn-small btn-primary">다음 ▶</button>
+        <button id="btn-tut-next" type="button" class="btn btn-small btn-primary">다음</button>
       </div>
 
-      <button id="btn-close-tutorial" type="button" class="btn btn-small modal-close-full">닫기 ✕</button>
+      <button id="btn-close-tutorial" type="button" class="btn btn-ghost btn-small modal-close-full">닫기</button>
     </div>
   </dialog>
 

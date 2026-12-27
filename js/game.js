@@ -12,24 +12,24 @@ import { soundEngine } from './audio.js';
 
 const TUTORIAL_SLIDES = [
   {
-    icon: '🎯',
-    title: '1. 게임의 승리 목표',
-    desc: '8x8 전술 타격 레이더에서 상대방의 함선 4척(항공모함, 전함, 순양함, 구축함)의 숨겨진 위치를 먼저 모두 찾아 격침시키는 플레이어가 승리합니다!'
+    svg: '<svg class="ui-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 2v3"/><path d="M12 19v3"/><path d="M2 12h3"/><path d="M19 12h3"/></svg>',
+    title: '숨겨진 배 4척 찾기',
+    desc: '8×8 바다에 숨은 상대 함선 4척(항공모함·전함·순양함·구축함)을 먼저 모두 격침하면 승리합니다.'
   },
   {
-    icon: '🚢',
-    title: '2. 직관적인 함대 배치 방법',
-    desc: '가장 큰 함선부터 자동 선택됩니다. 격자를 <strong>터치하거나 드래그</strong>해 바로 배치하세요! 배치한 함선을 <strong>다시 누르면 제자리 회전</strong>, <strong>끌면 이동</strong>할 수 있으며 [자동 배치 🎲]도 지원합니다.'
+    svg: '<svg class="ui-icon" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="18" height="7" rx="2"/></svg>',
+    title: '쉽고 빠른 함대 배치',
+    desc: '빈 칸을 눌러 배를 놓고, 놓은 배를 다시 누르면 회전·끌면 이동합니다. 원하면 자동 배치로 바로 시작할 수 있어요.'
   },
   {
-    icon: '📍',
-    title: '3. 핀 마커 & 1발씩 번갈아 사격 룰',
-    desc: '• <strong style="color: #ff6666;">🔴 빨간색 핀</strong>: 적 함선 명중 (Hit)<br>• <strong style="color: #ffffff;">⚪ 흰색 핀</strong>: 빗나감 (Miss)<br><strong>규칙:</strong> 명중 여부와 상관없이 무조건 서로 1발씩 번갈아 가며 사격합니다!'
+    svg: '<svg class="ui-icon" viewBox="0 0 24 24"><circle cx="8" cy="12" r="4" fill="#e8483c" stroke="#f4c553"/><circle cx="16.5" cy="12" r="3.5" fill="#eef6ff" stroke="#ffffff"/></svg>',
+    title: '한 발씩 번갈아 공격',
+    desc: '<span class="tut-peg-legend"><span><i class="tut-dot tut-dot-hit"></i>명중</span><span><i class="tut-dot tut-dot-miss"></i>빗나감</span></span><br>명중 여부와 상관없이 서로 한 발씩 번갈아 공격합니다.'
   },
   {
-    icon: '📲',
-    title: '4. 다양한 모드 & 옆 사람 QR 공유',
-    desc: '• <strong>📱 기기 1대 모드</strong>: 자동 보안 가림막으로 폰 하나로 2인 대전!<br>• <strong>🤖 AI 대전</strong>: 스마트 인공지능과 1인 연습!<br>• <strong>🌐 2기기 &amp; 📲 QR 공유</strong>: 메인 화면 QR 또는 방 QR을 스캔해 옆 사람과 바로 연결!'
+    svg: '<svg class="ui-icon" viewBox="0 0 24 24"><path d="M8.5 14.5A4.5 4.5 0 0 1 12 13a4.5 4.5 0 0 1 3.5 1.5"/><path d="M5.5 11.5A8.5 8.5 0 0 1 12 8.5a8.5 8.5 0 0 1 6.5 3"/><circle cx="12" cy="17.5" r="1.4" fill="currentColor" stroke="none"/></svg>',
+    title: '혼자서도, 둘이서도',
+    desc: '폰 하나로 가림막을 넘기며 대결하거나, 방 코드·QR 스캔으로 두 기기에서 실시간으로 플레이할 수 있습니다.'
   }
 ];
 
@@ -374,11 +374,11 @@ class GameController {
   }
 
   formatSavedMeta(snapshot) {
-    const modeLabel = snapshot.mode === GAME_MODES.VS_AI ? '🤖 인공지능 대전' : '📱 기기 1대 모드';
+    const modeLabel = snapshot.mode === GAME_MODES.VS_AI ? 'AI 대결' : '둘이서 한 폰으로';
     if (snapshot.phase === 'PLACEMENT') {
       if (snapshot.mode === GAME_MODES.PASS_AND_PLAY && snapshot.activePlayerIndex === 1) {
         const count = Array.isArray(snapshot.player2Board?.ships) ? snapshot.player2Board.ships.length : 0;
-        return `${modeLabel} · 플레이어 2 함대 배치 (${count}/4)`;
+        return `${modeLabel} · 플레이어 2 배치 중 (${count}/4)`;
       }
       const count = Array.isArray(snapshot.player1Board?.ships) ? snapshot.player1Board.ships.length : 0;
       return `${modeLabel} · 함대 배치 중 (${count}/4)`;
@@ -387,7 +387,7 @@ class GameController {
     const shots2 = Array.isArray(snapshot.player2Board?.shots) ? snapshot.player2Board.shots.length : 0;
     const totalShots = shots1 + shots2;
     const turnNum = Math.floor(totalShots / 2) + 1;
-    return `${modeLabel} · 전투 ${turnNum}턴 진행 중`;
+    return `${modeLabel} · ${turnNum}턴 진행 중`;
   }
 
   refreshResumeBanner() {
@@ -486,11 +486,7 @@ class GameController {
       const targetScreen = snapshot.phase === 'PLACEMENT' ? 'screen-placement' : 'screen-battle';
       this.currentPhase = snapshot.phase;
       this.showScreen(targetScreen);
-      const label =
-        snapshot.phase === 'PLACEMENT'
-          ? `${this.getActivePlayerName()} (함대 배치 이어하기)`
-          : `${this.getActivePlayerName()} (전투 이어하기)`;
-      this.ui.showPrivacyOverlay(label, () => finishResume());
+      this.ui.showPrivacyOverlay(this.getActivePlayerName(), () => finishResume());
     } else {
       finishResume();
     }
@@ -506,25 +502,39 @@ class GameController {
     }
 
     btn.classList.remove('hidden');
+    const label = btn.querySelector('.pause-label');
     if (this.currentPhase === 'GAME_OVER') {
-      btn.textContent = '메뉴 ↩';
-      btn.classList.remove('btn-pause');
+      if (label) label.textContent = '메인으로';
+      else btn.textContent = '메인으로';
+      btn.classList.remove('btn-pause', 'btn-ghost');
       btn.classList.add('btn-primary');
     } else {
-      btn.textContent = '⏸ 일시정지';
+      if (label) label.textContent = '일시정지';
+      else btn.textContent = '일시정지';
       btn.classList.remove('btn-primary');
-      btn.classList.add('btn-pause');
+      btn.classList.add('btn-pause', 'btn-ghost');
     }
   }
 
   syncAudioButtons(isMuted) {
-    ['btn-audio-toggle', 'btn-pause-audio'].forEach((id) => {
-      const btn = document.getElementById(id);
-      if (!btn) return;
-      btn.textContent = isMuted ? '🔇 MUTE' : '🔊 SOUND';
-      btn.classList.toggle('muted', isMuted);
-      btn.setAttribute('aria-pressed', String(isMuted));
-    });
+    const headerBtn = document.getElementById('btn-audio-toggle');
+    if (headerBtn) {
+      const iconOn = headerBtn.querySelector('.icon-sound-on');
+      const iconOff = headerBtn.querySelector('.icon-sound-off');
+      const label = headerBtn.querySelector('.audio-label');
+      if (iconOn) iconOn.classList.toggle('hidden', isMuted);
+      if (iconOff) iconOff.classList.toggle('hidden', !isMuted);
+      if (label) label.textContent = isMuted ? '음소거' : '소리';
+      headerBtn.classList.toggle('muted', isMuted);
+      headerBtn.setAttribute('aria-pressed', String(isMuted));
+    }
+
+    const pauseBtn = document.getElementById('btn-pause-audio');
+    if (pauseBtn) {
+      pauseBtn.textContent = isMuted ? '소리 꺼짐' : '소리 켜짐';
+      pauseBtn.classList.toggle('muted', isMuted);
+      pauseBtn.setAttribute('aria-pressed', String(isMuted));
+    }
   }
 
   openPauseModal() {
@@ -543,19 +553,19 @@ class GameController {
 
     if (badge) {
       if (this.mode === GAME_MODES.REMOTE_P2P) {
-        badge.textContent = '🌐 2기기 실시간 대전 · 연결 유지됨';
+        badge.textContent = '실시간 대전 · 연결 유지 중';
       } else if (this.mode === GAME_MODES.VS_AI) {
-        badge.textContent = '🤖 인공지능 대전 · 자동 저장됨';
+        badge.textContent = 'AI 대결 · 자동 저장됨';
       } else {
-        badge.textContent = '📱 기기 1대 모드 · 자동 저장됨';
+        badge.textContent = '둘이서 한 폰으로 · 자동 저장됨';
       }
     }
 
     if (desc) {
       desc.textContent =
         this.mode === GAME_MODES.REMOTE_P2P
-          ? '상대방과의 연결을 유지한 채 잠시 멈춰 있습니다. 계속하기를 누르면 바로 복귀합니다.'
-          : '현재 보드와 턴 상태가 안전하게 유지되고 있습니다. 언제든 계속할 수 있어요.';
+          ? '상대방과의 연결은 그대로 유지됩니다. 계속하기를 누르면 바로 돌아갑니다.'
+          : '현재 보드와 차례가 자동으로 저장되어 언제든 이어할 수 있습니다.';
     }
 
     this.openDialog('modal-pause');
@@ -570,7 +580,7 @@ class GameController {
     const exitBtn = document.getElementById('btn-pause-exit');
     const warning = document.getElementById('pause-exit-warning');
     if (exitBtn) {
-      exitBtn.textContent = '🏠 메인 메뉴로 나가기';
+      exitBtn.textContent = '메인으로 나가기';
       exitBtn.classList.remove('btn-danger-armed');
     }
     if (warning) {
@@ -586,14 +596,14 @@ class GameController {
       const warning = document.getElementById('pause-exit-warning');
 
       if (exitBtn) {
-        exitBtn.textContent = '🚪 네, 메인 메뉴로 나가기';
+        exitBtn.textContent = '한 번 더 눌러 나가기';
         exitBtn.classList.add('btn-danger-armed');
       }
       if (warning) {
         warning.textContent =
           this.mode === GAME_MODES.REMOTE_P2P
-            ? '⚠️ 지금 나가면 상대방과의 실시간 연결이 종료됩니다! 정말 나가시겠어요?'
-            : '진행 상태는 자동 저장되어 메인에서 이어할 수 있어요. 메인으로 나갈까요?';
+            ? '지금 나가면 상대방과의 실시간 연결이 종료됩니다.'
+            : '현재 상태가 자동 저장되어 메인에서 다시 이어할 수 있습니다.';
         warning.classList.add('visible');
       }
 
@@ -620,7 +630,7 @@ class GameController {
     }
     const resetBtn = document.getElementById('btn-reset-place');
     if (resetBtn) {
-      resetBtn.textContent = '↺ 초기화';
+      resetBtn.textContent = '초기화';
       resetBtn.classList.remove('btn-reset-armed');
     }
   }
@@ -725,8 +735,8 @@ class GameController {
         const { url } = this.getShareBaseUrl();
         try {
           await navigator.share({
-            title: '배틀쉽 (Battleship) - 사이버 해군 전술 지휘소',
-            text: '같이 배틀쉽 함대전 한 판 해요! ⚓',
+            title: '배틀쉽',
+            text: '8×8 배틀쉽 한 판 어때요?',
             url
           });
         } catch {
@@ -794,7 +804,7 @@ class GameController {
       if (code.length === 6) {
         this.initPeerNet(false, code);
       } else {
-        this.renderRemoteError('6자리 영문/숫자 방 코드나 초대 링크를 정확히 입력해주세요.');
+        this.renderRemoteError('6자리 방 코드나 초대 링크를 정확히 입력해 주세요.');
         if (roomInput) roomInput.focus();
       }
     };
@@ -950,7 +960,7 @@ class GameController {
         this.resetConfirmArmed = true;
         const resetBtn = document.getElementById('btn-reset-place');
         if (resetBtn) {
-          resetBtn.textContent = '⚠️ 정말 초기화?';
+          resetBtn.textContent = '정말 초기화?';
           resetBtn.classList.add('btn-reset-armed');
         }
         soundEngine.playRadarPing();
@@ -1034,7 +1044,7 @@ class GameController {
     }
     if (noteEl) {
       if (isFallback) {
-        noteEl.textContent = '로컬/앱 환경에서는 옆 사람이 바로 접속할 수 있도록 배포 주소(ms-hit.vercel.app) QR을 표시합니다.';
+        noteEl.textContent = '로컬 환경에서는 바로 접속할 수 있도록 배포 주소(ms-hit.vercel.app) QR을 표시합니다.';
         noteEl.classList.remove('hidden');
       } else {
         noteEl.textContent = '';
@@ -1063,7 +1073,7 @@ class GameController {
   }
 
   openQRScannerModal() {
-    this.setScannerStatus('카메라를 준비하는 중...', false, false);
+    this.setScannerStatus('카메라를 준비하고 있습니다.', false, false);
     this.openDialog('modal-qr-scanner');
     this.startQRScannerCamera();
   }
@@ -1099,7 +1109,7 @@ class GameController {
     const code = extractRoomCode(rawValue);
     if (code.length !== 6) {
       this.setScannerStatus(
-        '방 초대 QR이 아닙니다. 상대방이 [새 방 만들기]로 띄운 방 QR을 스캔해주세요.',
+        '방 초대 QR이 아닙니다. 상대방이 연 방 QR을 비춰주세요.',
         true,
         fromFile
       );
@@ -1134,7 +1144,7 @@ class GameController {
     if (container) {
       container.innerHTML = `
         <div class="tutorial-card">
-          <div class="tut-icon" aria-hidden="true">${slide.icon}</div>
+          <div class="tut-icon-wrap" aria-hidden="true">${slide.svg}</div>
           <h2 class="tut-slide-title">${slide.title}</h2>
           <p class="tut-slide-desc">${slide.desc}</p>
         </div>
@@ -1155,7 +1165,7 @@ class GameController {
     const nextBtn = document.getElementById('btn-tut-next');
     if (nextBtn) {
       nextBtn.textContent =
-        this.tutorialSlideIdx === TUTORIAL_SLIDES.length - 1 ? '이해했습니다! 👍' : '다음 ▶';
+        this.tutorialSlideIdx === TUTORIAL_SLIDES.length - 1 ? '확인' : '다음';
     }
   }
 
@@ -1174,8 +1184,7 @@ class GameController {
       const renderTab = (which) => {
         const board = which === 1 ? this.player1Board : this.player2Board;
         if (titleEl) {
-          titleEl.textContent =
-            which === 1 ? '🗺️ 플레이어 1 함대 배치 & 피격 기록' : '🗺️ 플레이어 2 함대 배치 & 피격 기록';
+          titleEl.textContent = which === 1 ? '플레이어 1 함대 배치' : '플레이어 2 함대 배치';
         }
         this.ui.renderAnswerSheetBoard(board);
         tabsEl.querySelectorAll('button').forEach((btn) => {
@@ -1187,19 +1196,19 @@ class GameController {
       btnP1.type = 'button';
       btnP1.className = 'btn btn-small';
       btnP1.dataset.player = '1';
-      btnP1.textContent = '플레이어 1 보드';
+      btnP1.textContent = '플레이어 1';
       btnP1.addEventListener('click', () => renderTab(1));
 
       const btnP2 = document.createElement('button');
       btnP2.type = 'button';
       btnP2.className = 'btn btn-small';
       btnP2.dataset.player = '2';
-      btnP2.textContent = '플레이어 2 보드';
+      btnP2.textContent = '플레이어 2';
       btnP2.addEventListener('click', () => renderTab(2));
 
       tabsEl.append(btnP1, btnP2);
       if (subtitleEl) {
-        subtitleEl.textContent = '두 플레이어의 실제 함대 배치와 사격 명중/빗나감 기록을 비교해보세요.';
+        subtitleEl.textContent = '두 플레이어의 함선 위치와 공격 기록을 확인해 보세요.';
       }
       renderTab(showP2First ? 2 : 1);
     } else {
@@ -1208,10 +1217,10 @@ class GameController {
         tabsEl.classList.add('hidden');
       }
       if (titleEl) {
-        titleEl.textContent = '🗺️ 적 함대 실제 정답 보드 (Answer Sheet)';
+        titleEl.textContent = '상대 함대 배치';
       }
       if (subtitleEl) {
-        subtitleEl.textContent = '상대방의 실제 함대 위치와 나의 공격 명중/빗나감 기록입니다.';
+        subtitleEl.textContent = '상대 함선 위치와 공격 기록입니다.';
       }
       this.ui.renderAnswerSheetBoard(this.player2Board);
     }
@@ -1288,10 +1297,10 @@ class GameController {
 
   getActivePlayerName() {
     if (this.mode === GAME_MODES.VS_AI) {
-      return this.activePlayerIndex === 0 ? '플레이어 (나)' : '인공지능 (AI)';
+      return this.activePlayerIndex === 0 ? '나' : 'AI';
     }
     if (this.mode === GAME_MODES.REMOTE_P2P) {
-      return this.isLocalTurn() ? '플레이어 (나)' : '상대방';
+      return this.isLocalTurn() ? '나' : '상대방';
     }
     return this.activePlayerIndex === 0 ? '플레이어 1' : '플레이어 2';
   }
@@ -1582,7 +1591,7 @@ class GameController {
           this.selectedShip = board.getNextUnplacedShip();
         } else {
           soundEngine.playError();
-          this.showGuideFeedback('⚠️ 다른 함선과 겹쳐요! 빈 칸을 선택하거나 방향을 바꿔보세요.');
+          this.showGuideFeedback('다른 함선과 겹칩니다. 빈 칸을 선택하거나 방향을 바꿔보세요.');
         }
       } else if (ds.mode === 'move') {
         if (!ds.moved) {
@@ -1611,7 +1620,7 @@ class GameController {
             board.placeShip(ds.ship, ds.originR, ds.originC, ds.originHorizontal);
             soundEngine.playError();
             this.triggerShipShake(ds.ship.id);
-            this.showGuideFeedback('⚠️ 그 위치에는 놓을 수 없어 원래 자리로 돌아왔어요.');
+            this.showGuideFeedback('놓을 수 없는 위치여서 원래 자리로 되돌렸습니다.');
           }
         }
       } else if (ds.mode === 'move-target') {
@@ -1627,7 +1636,7 @@ class GameController {
           this.selectedShip = board.getNextUnplacedShip();
         } else {
           soundEngine.playError();
-          this.showGuideFeedback('⚠️ 다른 함선과 겹쳐 이동할 수 없어요! 빈 칸을 선택해주세요.');
+          this.showGuideFeedback('다른 함선과 겹쳐 이동할 수 없습니다.');
         }
       }
 
@@ -1653,7 +1662,7 @@ class GameController {
         this.selectedShip = board.getNextUnplacedShip();
       } else {
         soundEngine.playError();
-        this.showGuideFeedback('⚠️ 다른 함선과 겹쳐요! 다른 칸을 선택하거나 R 키로 회전하세요.');
+        this.showGuideFeedback('다른 함선과 겹칩니다. 다른 칸을 선택하거나 R 키로 회전해 보세요.');
       }
       this.updatePlacementUI();
       return;
@@ -1681,7 +1690,7 @@ class GameController {
         this.selectedShip = board.getNextUnplacedShip();
       } else {
         soundEngine.playError();
-        this.showGuideFeedback('⚠️ 이동할 공간이 부족해요!');
+        this.showGuideFeedback('이동할 공간이 부족합니다.');
       }
       this.updatePlacementUI();
     }
@@ -1701,7 +1710,7 @@ class GameController {
     } else {
       soundEngine.playError();
       this.triggerShipShake(ship.id);
-      this.showGuideFeedback('⚠️ 주변 함선 때문에 회전할 공간이 부족해요! 먼저 빈 곳으로 옮겨주세요.');
+      this.showGuideFeedback('주변 함선 때문에 회전할 공간이 부족합니다. 먼저 빈 곳으로 옮겨주세요.');
     }
   }
 
@@ -1769,25 +1778,25 @@ class GameController {
     guideEl.classList.remove('guide-ready', 'guide-error');
 
     if (this.guideFeedback) {
-      guideEl.classList.add('guide-error');
+      guideEl.classList.add(this.guideFeedback.type === 'ready' ? 'guide-ready' : 'guide-error');
       hintEl.textContent = this.guideFeedback.text;
       return;
     }
 
-    const dirText = this.isHorizontal ? '가로 ↔' : '세로 ↕';
+    const dirText = this.isHorizontal ? '가로' : '세로';
 
     if (this.localFleetReady) {
       guideEl.classList.add('guide-ready');
-      hintEl.textContent = '✅ 아군 함대 배치 완료! 상대방이 준비될 때까지 잠시만 기다려주세요.';
+      hintEl.textContent = '배치 완료. 상대방이 준비될 때까지 기다리고 있습니다.';
     } else if (this.selectedShip && !this.selectedShip.placed) {
-      hintEl.textContent = `${this.selectedShip.icon} ${this.selectedShip.shortName} (${this.selectedShip.size}칸 · ${dirText}) — 격자를 터치하거나 드래그해서 놓으세요!`;
+      hintEl.textContent = `${this.selectedShip.shortName} (${this.selectedShip.size}칸 · ${dirText}) — 놓을 칸을 누르거나 끌어 배치하세요.`;
     } else if (this.selectedShip && this.selectedShip.placed) {
-      hintEl.textContent = `${this.selectedShip.icon} ${this.selectedShip.shortName} 수정 중 — 한 번 더 누르거나 [회전]으로 방향 변경, 빈 칸을 누르거나 끌어서 이동!`;
+      hintEl.textContent = `${this.selectedShip.shortName} 수정 중 — 다시 탭하면 회전, 빈 칸으로 끌면 이동합니다.`;
     } else if (board.allShipsPlaced()) {
       guideEl.classList.add('guide-ready');
-      hintEl.textContent = '✅ 모든 함선 배치 완료! [작전 시작]을 누르거나 함선을 탭/드래그해 미세 조정하세요.';
+      hintEl.textContent = '모든 함선을 배치했습니다. 전투를 시작하거나 위치를 미세 조정하세요.';
     } else {
-      hintEl.textContent = '배치할 함선을 위 도크에서 선택해주세요.';
+      hintEl.textContent = '배치할 함선을 위 목록에서 선택하세요.';
     }
   }
 
@@ -1795,15 +1804,18 @@ class GameController {
     const board = this.getActivePlacementBoard();
     const titleEl = document.getElementById('placement-title');
     if (titleEl) {
-      titleEl.textContent = `[${this.getActivePlayerName()}] 함대 배치 단계`;
+      titleEl.textContent =
+        this.mode === GAME_MODES.PASS_AND_PLAY
+          ? `${this.getActivePlayerName()} · 함대 배치`
+          : '함대 배치';
     }
 
     const rotateBtn = document.getElementById('btn-rotate');
     if (rotateBtn) {
       if (this.selectedShip && this.selectedShip.placed) {
-        rotateBtn.textContent = `🔄 ${this.selectedShip.shortName} 회전`;
+        rotateBtn.textContent = `${this.selectedShip.shortName} 회전`;
       } else {
-        rotateBtn.textContent = `🔄 방향: ${this.isHorizontal ? '가로 ↔' : '세로 ↕'}`;
+        rotateBtn.textContent = this.isHorizontal ? '가로 방향' : '세로 방향';
       }
       rotateBtn.disabled = this.localFleetReady;
     }
@@ -1839,9 +1851,7 @@ class GameController {
     if (btnStart) {
       btnStart.disabled = !ready || this.localFleetReady;
       btnStart.classList.toggle('glow-btn', ready && !this.localFleetReady);
-      btnStart.textContent = this.localFleetReady
-        ? '상대방 준비 대기 중... ⏳'
-        : '작전 시작 (Battle Start) ⚔️';
+      btnStart.textContent = this.localFleetReady ? '상대방 준비 대기 중' : '전투 시작';
     }
 
     const waitingBanner = document.getElementById('p2p-waiting-banner');
@@ -1861,25 +1871,33 @@ class GameController {
         // Player 1 finished placement -> Curtain overlay -> Player 2 placement
         this.pendingNextPlayerIndex = 1;
         this.saveGameSnapshot();
-        this.ui.showPrivacyOverlay('플레이어 2 (함대 배치)', () => {
-          this.pendingNextPlayerIndex = null;
-          this.activePlayerIndex = 1;
-          this.isHorizontal = true;
-          this.hoverPreview = null;
-          this.hoverCell = null;
-          this.clearGuideFeedback();
-          this.selectedShip = this.getActivePlacementBoard().getNextUnplacedShip();
-          this.setupPlacementGrid();
-          this.updatePlacementUI();
-        });
+        this.ui.showPrivacyOverlay(
+          '플레이어 2',
+          () => {
+            this.pendingNextPlayerIndex = null;
+            this.activePlayerIndex = 1;
+            this.isHorizontal = true;
+            this.hoverPreview = null;
+            this.hoverCell = null;
+            this.clearGuideFeedback();
+            this.selectedShip = this.getActivePlacementBoard().getNextUnplacedShip();
+            this.setupPlacementGrid();
+            this.updatePlacementUI();
+          },
+          '기기를 넘긴 뒤 화면을 열어 함대를 배치하세요.'
+        );
       } else {
         // Player 2 finished placement -> Curtain overlay -> Hand back to Player 1 for Turn 1!
         this.pendingNextPlayerIndex = 0;
-        this.ui.showPrivacyOverlay('플레이어 1 (전투 개시)', () => {
-          this.pendingNextPlayerIndex = null;
-          this.activePlayerIndex = 0;
-          this.startBattlePhase();
-        });
+        this.ui.showPrivacyOverlay(
+          '플레이어 1',
+          () => {
+            this.pendingNextPlayerIndex = null;
+            this.activePlayerIndex = 0;
+            this.startBattlePhase();
+          },
+          '배치가 끝났습니다. 기기를 넘겨 첫 공격을 시작하세요.'
+        );
       }
     } else if (this.mode === GAME_MODES.REMOTE_P2P) {
       this.localFleetReady = true;
@@ -2060,7 +2078,7 @@ class GameController {
       if (result.allSunk) {
         this.isProcessingShot = false;
         this.lastWinnerIndex = 1;
-        this.handleGameOver('인공지능 (AI)', false);
+        this.handleGameOver('AI', false);
         return;
       }
 
@@ -2095,30 +2113,38 @@ class GameController {
       if (this.mode === GAME_MODES.VS_AI) {
         isPrimaryStyle = this.activePlayerIndex === 0;
         statusText = isPrimaryStyle
-          ? '🎯 현재 사격 턴: 플레이어 (나)'
-          : '🤖 인공지능 (AI) 조준 중...';
+          ? '내 차례 · 적 해역을 눌러 공격하세요'
+          : 'AI가 공격할 위치를 고르는 중';
       } else if (this.mode === GAME_MODES.REMOTE_P2P) {
         isPrimaryStyle = this.isLocalTurn();
         statusText = isPrimaryStyle
-          ? '🎯 나의 사격 턴! 적 레이더를 타격하세요'
-          : '⏳ 상대방 조준 중... 잠시 기다려주세요';
+          ? '내 차례 · 적 해역을 눌러 공격하세요'
+          : '상대 차례 · 잠시 기다려주세요';
       } else {
         isPrimaryStyle = this.activePlayerIndex === 0;
-        statusText = `🎯 현재 사격 턴: ${this.getActivePlayerName()}`;
+        statusText = `${this.getActivePlayerName()} 차례 · 적 해역을 눌러 공격하세요`;
       }
 
       bannerEl.innerHTML = '';
-      const span = document.createElement('span');
-      span.className = `turn-indicator ${isPrimaryStyle ? 'p1-turn' : 'p2-turn'}`;
-      span.textContent = statusText;
-      bannerEl.appendChild(span);
+      const indicator = document.createElement('span');
+      indicator.className = `turn-indicator ${isPrimaryStyle ? 'p1-turn' : 'p2-turn'}`;
+
+      const dot = document.createElement('span');
+      dot.className = 'turn-dot';
+      dot.setAttribute('aria-hidden', 'true');
+
+      const textSpan = document.createElement('span');
+      textSpan.textContent = statusText;
+
+      indicator.append(dot, textSpan);
+      bannerEl.appendChild(indicator);
     }
 
     this.ui.renderPlayerBoard(myBoard);
     this.ui.renderTargetBoard(oppBoard, canShootNow);
 
-    this.ui.renderFleetStatus('my-fleet-status', myBoard, '아군 함대 상태');
-    this.ui.renderFleetStatus('opp-fleet-status', oppBoard, '적군 함대 상태 (추정)');
+    this.ui.renderFleetStatus('my-fleet-status', myBoard, '내 함대');
+    this.ui.renderFleetStatus('opp-fleet-status', oppBoard, '적 함대');
   }
 
   handleGameOver(winnerName, isPositiveVictory = true) {
@@ -2142,12 +2168,30 @@ class GameController {
     const winnerEl = document.getElementById('gameover-winner');
     const descEl = document.getElementById('gameover-desc');
 
-    if (iconEl) iconEl.textContent = playWinFanfare ? '🏆' : '💥';
-    if (winnerEl) winnerEl.textContent = `승리자: ${winnerName}!`;
+    if (iconEl) {
+      iconEl.className = playWinFanfare ? 'result-emblem' : 'result-emblem emblem-defeat';
+      iconEl.innerHTML = playWinFanfare
+        ? '<svg class="ui-icon" viewBox="0 0 24 24"><path d="M6 4h12v5a6 6 0 0 1-12 0V4Z"/><path d="M6 6H3v2a3 3 0 0 0 3 3"/><path d="M18 6h3v2a3 3 0 0 1-3 3"/><path d="M12 15v4"/><path d="M8 20h8"/></svg>'
+        : '<svg class="ui-icon" viewBox="0 0 24 24"><path d="M12 3 5 6v6c0 4.5 3 7.8 7 9 4-1.2 7-4.5 7-9V6l-7-3Z"/><path d="m9.5 9.5 5 5"/><path d="m14.5 9.5-5 5"/></svg>';
+    }
+
+    if (winnerEl) {
+      if (this.mode === GAME_MODES.PASS_AND_PLAY) {
+        winnerEl.textContent = `${winnerName} 승리`;
+      } else {
+        winnerEl.textContent = isPositiveVictory ? '승리했습니다' : '패배했습니다';
+      }
+    }
+
     if (descEl) {
-      descEl.textContent = playWinFanfare
-        ? '축하합니다! 상대방의 모든 전함을 성공적으로 격침시켰습니다!'
-        : '아쉽게도 아군 함대가 모두 격침되었습니다. 정답 배치표로 상대 진형을 확인해보세요!';
+      if (this.mode === GAME_MODES.PASS_AND_PLAY) {
+        const subject = winnerName.endsWith('1') ? `${winnerName}이` : `${winnerName}가`;
+        descEl.textContent = `${subject} 상대 함선 4척을 모두 격침했습니다.`;
+      } else {
+        descEl.textContent = isPositiveVictory
+          ? '상대 함선 4척을 모두 격침했습니다.'
+          : '내 함대가 모두 격침되었습니다. 상대 배치를 확인해 보세요.';
+      }
     }
 
     this.openDialog('modal-gameover');
@@ -2169,11 +2213,11 @@ class GameController {
     }
     if (closeBtn) {
       if (mode === 'host') {
-        closeBtn.textContent = '방 닫기 ✕';
+        closeBtn.textContent = '방 닫기';
       } else if (mode === 'guest') {
-        closeBtn.textContent = '연결 취소 ✕';
+        closeBtn.textContent = '연결 취소';
       } else {
-        closeBtn.textContent = '닫기 ✕';
+        closeBtn.textContent = '닫기';
       }
     }
   }
@@ -2195,7 +2239,7 @@ class GameController {
       const retryBtn = document.createElement('button');
       retryBtn.type = 'button';
       retryBtn.className = 'btn btn-tiny btn-primary';
-      retryBtn.textContent = '🔄 다시 시도';
+      retryBtn.textContent = '다시 시도';
       retryBtn.addEventListener('click', () => onRetry());
       box.appendChild(retryBtn);
     }
@@ -2213,10 +2257,10 @@ class GameController {
     if (existingCode && existingCode.textContent === roomCode && existingPill) {
       if (state === 'ready') {
         existingPill.className = 'room-live-pill pill-ready';
-        existingPill.textContent = '🟢 방 열림 · 상대방 입장 대기 중';
+        existingPill.textContent = '방 열림 · 입장 대기 중';
       } else if (state === 'reconnecting') {
         existingPill.className = 'room-live-pill pill-pending';
-        existingPill.textContent = '🟡 서버 재연결 중... (방 코드 유지됨)';
+        existingPill.textContent = '서버 재연결 중 · 코드 유지';
       }
       return;
     }
@@ -2228,11 +2272,11 @@ class GameController {
 
       const main = document.createElement('div');
       main.className = 'remote-connecting-main';
-      main.textContent = '⏳ 실시간 서버에 방을 여는 중...';
+      main.textContent = '방을 여는 중...';
 
       const sub = document.createElement('div');
       sub.className = 'remote-connecting-sub';
-      sub.textContent = '서버 등록이 완료되면 6자리 방 코드와 초대 QR이 표시됩니다.';
+      sub.textContent = '준비가 끝나면 6자리 방 코드와 QR이 표시됩니다.';
 
       card.append(main, sub);
       statusEl.appendChild(card);
@@ -2252,8 +2296,8 @@ class GameController {
     pill.className = state === 'ready' ? 'room-live-pill pill-ready' : 'room-live-pill pill-pending';
     pill.textContent =
       state === 'ready'
-        ? '🟢 방 열림 · 상대방 입장 대기 중'
-        : '🟡 서버 재연결 중... (방 코드 유지됨)';
+        ? '방 열림 · 입장 대기 중'
+        : '서버 재연결 중 · 코드 유지';
 
     const codeRow = document.createElement('div');
     codeRow.className = 'code-row';
@@ -2271,7 +2315,7 @@ class GameController {
     copyBtn.className = 'btn btn-tiny';
     copyBtn.setAttribute('command', '--copy');
     copyBtn.setAttribute('commandfor', 'generated-room-code');
-    copyBtn.textContent = '📋 코드 복사';
+    copyBtn.textContent = '코드 복사';
 
     const copyTip = document.createElement('span');
     copyTip.className = 'copy-tip';
@@ -2301,7 +2345,7 @@ class GameController {
     linkCopyBtn.className = 'btn btn-tiny';
     linkCopyBtn.setAttribute('command', '--copy');
     linkCopyBtn.setAttribute('commandfor', 'generated-room-link');
-    linkCopyBtn.textContent = '🔗 초대 링크 복사';
+    linkCopyBtn.textContent = '초대 링크 복사';
 
     const linkCopyTip = document.createElement('span');
     linkCopyTip.className = 'copy-tip';
@@ -2314,12 +2358,12 @@ class GameController {
       const shareBtn = document.createElement('button');
       shareBtn.type = 'button';
       shareBtn.className = 'btn btn-tiny btn-primary';
-      shareBtn.textContent = '📤 초대 바로 보내기';
+      shareBtn.textContent = '초대 보내기';
       shareBtn.addEventListener('click', async () => {
         try {
           await navigator.share({
-            title: `배틀쉽 실시간 대전 초대 (${roomCode})`,
-            text: `배틀쉽 방 코드 [${roomCode}]로 바로 입장하세요!`,
+            title: `배틀쉽 대전 초대 (${roomCode})`,
+            text: `방 코드 ${roomCode}로 바로 입장하세요.`,
             url: joinUrl
           });
         } catch {
@@ -2332,7 +2376,7 @@ class GameController {
     const info = document.createElement('p');
     info.className = 'sub-info';
     info.textContent =
-      '상대방이 입장할 때까지 이 화면을 열어두세요. 초대 링크를 공유하고 돌아와도 방이 자동 유지됩니다.';
+      '상대방이 입장할 때까지 이 화면을 유지하세요. 초대 링크를 보내고 돌아와도 방은 유지됩니다.';
 
     box.append(pill, codeRow, qrWrap, hiddenLink, shareRow, info);
     statusEl.appendChild(box);
@@ -2349,14 +2393,14 @@ class GameController {
     const main = document.createElement('div');
     main.className = 'remote-connecting-main';
     main.textContent = isRetrying
-      ? `⏳ 방 [${roomCode}] 찾는 중... (재시도 ${attempt}/${maxAttempts})`
-      : `⏳ 방 [${roomCode}]에 연결 시도 중...`;
+      ? `방 ${roomCode} 찾는 중 (${attempt}/${maxAttempts})`
+      : `방 ${roomCode} 연결 중...`;
 
     const sub = document.createElement('div');
     sub.className = 'remote-connecting-sub';
     sub.textContent = isRetrying
-      ? '상대방이 카톡 등에서 돌아오는 중이거나 방을 준비 중이면 자동으로 연결됩니다.'
-      : '상대방 기기에서 🟢 방 열림 대기 화면이 켜져 있어야 연결됩니다.';
+      ? '상대방이 메신저에서 돌아오는 중이면 자동으로 연결됩니다.'
+      : '상대방 기기에 방 열림 화면이 켜져 있어야 연결됩니다.';
 
     const cancelBtn = document.createElement('button');
     cancelBtn.type = 'button';
@@ -2427,7 +2471,7 @@ class GameController {
         ? () => this.initPeerNet(intent.isHost, intent.code)
         : null;
       this.renderRemoteError(
-        status.message || '연결에 실패했습니다. 다시 시도해주세요.',
+        status.message || '연결에 실패했습니다. 다시 시도해 주세요.',
         retryFn
       );
     } else if (status.type === 'DISCONNECTED') {
@@ -2435,13 +2479,19 @@ class GameController {
         this.isProcessingShot = false;
         const bannerEl = document.getElementById('turn-banner');
         if (bannerEl) {
-          bannerEl.textContent = '⚠️ 상대방과의 연결이 끊어졌습니다. 일시정지 → 메인 메뉴에서 다시 연결해주세요.';
+          bannerEl.innerHTML = '';
+          const indicator = document.createElement('span');
+          indicator.className = 'turn-indicator p2-turn';
+          const textSpan = document.createElement('span');
+          textSpan.textContent = '상대방과 연결이 끊어졌습니다. 일시정지에서 메인으로 나가 다시 연결하세요.';
+          indicator.appendChild(textSpan);
+          bannerEl.appendChild(indicator);
         }
         if (this.currentPhase === 'PLACEMENT') {
           this.localFleetReady = false;
           this.remoteFleetReady = false;
           this.updatePlacementUI();
-          this.showGuideFeedback('⚠️ 상대방과의 연결이 끊어졌습니다.', 'error', 5000);
+          this.showGuideFeedback('상대방과 연결이 끊어졌습니다.', 'error', 5000);
         }
       }
     }
@@ -2458,7 +2508,7 @@ class GameController {
           this.startBattlePhase();
         } else {
           soundEngine.playRadarPing();
-          this.showGuideFeedback('✅ 상대방 함대 배치 완료! 배치를 마치면 바로 전투가 시작됩니다.', 'ready', 4000);
+          this.showGuideFeedback('상대방이 배치를 마쳤습니다. 완료하면 바로 전투가 시작됩니다.', 'ready', 4000);
         }
       }
       return;
@@ -2519,7 +2569,7 @@ class GameController {
           });
         }
         this.updateBattleUI();
-        this.handleGameOver('플레이어 (나)', true);
+        this.handleGameOver('나', true);
       } else {
         this.activePlayerIndex = this.activePlayerIndex === 0 ? 1 : 0;
         this.updateBattleUI();

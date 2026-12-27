@@ -154,14 +154,14 @@ export class QRScannerController {
     this.active = true;
 
     if (this.onStateChange) {
-      this.onStateChange('starting', '카메라를 준비하는 중...');
+      this.onStateChange('starting', '카메라를 준비하고 있습니다.');
     }
 
     if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== 'function') {
       this.active = false;
       if (this.onError) {
         this.onError(
-          '이 환경에서는 실시간 카메라를 열 수 없습니다. HTTPS(ms-hit.vercel.app)에서 열거나 아래 [사진에서 QR 읽기]를 이용해주세요.'
+          '이 환경에서는 카메라를 열 수 없습니다. HTTPS 주소에서 열거나 아래 사진에서 읽기를 이용해 주세요.'
         );
       }
       return false;
@@ -259,15 +259,15 @@ export class QRScannerController {
   handleCameraError(err) {
     this.stop();
     const name = err?.name || '';
-    let message = '카메라를 시작하지 못했습니다. 아래 [사진에서 QR 읽기]를 이용해주세요.';
+    let message = '카메라를 시작하지 못했습니다. 아래 사진에서 읽기를 이용해 주세요.';
 
     if (name === 'NotAllowedError' || name === 'PermissionDeniedError') {
       message =
-        '카메라 권한이 거부되었습니다. 브라우저 설정에서 카메라를 허용하거나 아래 [사진에서 QR 읽기]를 이용해주세요.';
+        '카메라 권한이 거부되었습니다. 브라우저 설정에서 허용하거나 아래 사진에서 읽기를 이용해 주세요.';
     } else if (name === 'NotFoundError' || name === 'DevicesNotFoundError') {
-      message = '사용 가능한 카메라를 찾지 못했습니다. 아래 [사진에서 QR 읽기]로 QR 이미지를 선택해주세요.';
+      message = '사용 가능한 카메라를 찾지 못했습니다. 아래 사진에서 읽기로 QR 이미지를 선택해 주세요.';
     } else if (name === 'NotReadableError' || name === 'TrackStartError') {
-      message = '다른 앱에서 카메라를 사용 중입니다. 잠시 후 다시 시도하거나 [사진에서 QR 읽기]를 이용해주세요.';
+      message = '다른 앱에서 카메라를 사용 중입니다. 잠시 후 다시 시도하거나 사진에서 읽기를 이용해 주세요.';
     }
 
     if (this.onError) {

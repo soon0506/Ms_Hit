@@ -1,4 +1,4 @@
-const CACHE_NAME = 'battleship-v2.9-cache-v6';
+const CACHE_NAME = 'battleship-v3.0-cache-v7';
 const ASSETS_TO_CACHE = [
   'index.html',
   'manifest.json',
@@ -20,7 +20,7 @@ const ASSETS_TO_CACHE = [
   'js/ui/QRScanner.js',
   'js/ui/Render.js',
   'js/ui/FX.js',
-  'https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap'
+  'https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css'
 ];
 
 // Helper: Ensure Response object has NO redirection flag (critical fix for iOS Safari WebKit)

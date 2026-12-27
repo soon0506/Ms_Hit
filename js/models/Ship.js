@@ -7,7 +7,6 @@ export class Ship {
     this.shortName = config.shortName || config.name;
     this.size = config.size;
     this.color = config.color;
-    this.icon = config.icon;
     
     this.placed = false;
     this.horizontal = true; // true = horizontal, false = vertical

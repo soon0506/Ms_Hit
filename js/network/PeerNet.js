@@ -478,7 +478,7 @@ export class PeerNet {
       this.onStatus({
         type: 'ERROR',
         code: 'server-error',
-        message: '서버와의 대기 연결이 끊어졌습니다. [새 방 만들기]를 눌러 방을 다시 열어주세요.'
+        message: '서버와의 대기 연결이 끊어졌습니다. 새 방 만들기를 눌러 다시 열어주세요.'
       });
       return;
     }
