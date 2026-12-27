@@ -1,4 +1,4 @@
-const CACHE_NAME = 'battleship-v2.5-cache-v2';
+const CACHE_NAME = 'battleship-v2.6-cache-v3';
 const ASSETS_TO_CACHE = [
   'index.html',
   'manifest.json',
@@ -11,6 +11,7 @@ const ASSETS_TO_CACHE = [
   'js/models/Ship.js',
   'js/models/Board.js',
   'js/network/PeerNet.js',
+  'js/ui/QRCode.js',
   'js/ui/Render.js',
   'js/ui/FX.js',
   'https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap',
@@ -37,12 +38,13 @@ function cleanResponse(response) {
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => {
-      console.log('[SW] Pre-caching assets for iOS Safari...');
       return Promise.all(
         ASSETS_TO_CACHE.map((url) => {
-          return fetch(url)
+          const isLocal = !url.startsWith('http');
+          const req = isLocal ? new Request(url, { cache: 'reload' }) : url;
+          return fetch(req)
             .then((res) => {
-              if (res.ok) {
+              if (res && res.ok) {
                 return cache.put(url, cleanResponse(res));
               }
             })
@@ -60,7 +62,6 @@ self.addEventListener('activate', (event) => {
       return Promise.all(
         keys.map((key) => {
           if (key !== CACHE_NAME) {
-            console.log('[SW] Clearing old cache:', key);
             return caches.delete(key);
           }
         })
@@ -73,24 +74,47 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
 
-  // Handle navigation requests (opening the web app)
+  const url = new URL(event.request.url);
+  // Ignore non-HTTP(S) schemes and PeerJS signaling servers
+  if (url.protocol !== 'http:' && url.protocol !== 'https:') return;
+  if (url.hostname.includes('peerjs.com')) return;
+
+  const isSameOrigin = url.origin === self.location.origin;
+
+  // Handle navigation requests: Network-First so Vercel deploys appear immediately, with offline fallback
   if (event.request.mode === 'navigate') {
     event.respondWith(
-      caches.match('index.html').then((cached) => {
-        if (cached) {
-          return cleanResponse(cached);
-        }
-        return fetch(event.request)
-          .then((res) => cleanResponse(res))
-          .catch(() => {
-            return caches.match('index.html').then((res) => cleanResponse(res));
-          });
-      })
+      fetch(event.request)
+        .then((res) => {
+          if (res && res.ok) {
+            const copy = cleanResponse(res.clone());
+            caches.open(CACHE_NAME).then((cache) => cache.put('index.html', copy));
+            return cleanResponse(res);
+          }
+          return caches.match('index.html').then((cached) => cleanResponse(cached) || cleanResponse(res));
+        })
+        .catch(() => caches.match('index.html').then((cached) => cleanResponse(cached)))
     );
     return;
   }
 
-  // Handle static asset requests
+  // Same-origin static assets (CSS/JS/manifest): Network-First with Cache fallback for instant updates + offline PWA
+  if (isSameOrigin) {
+    event.respondWith(
+      fetch(event.request)
+        .then((networkResponse) => {
+          if (networkResponse && networkResponse.ok) {
+            const cleaned = cleanResponse(networkResponse.clone());
+            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, cleaned));
+          }
+          return cleanResponse(networkResponse);
+        })
+        .catch(() => caches.match(event.request).then((res) => cleanResponse(res)))
+    );
+    return;
+  }
+
+  // Cross-origin CDN assets (fonts, PeerJS script): Cache-First with Network fallback
   event.respondWith(
     caches.match(event.request).then((cachedResponse) => {
       if (cachedResponse) {
@@ -100,15 +124,11 @@ self.addEventListener('fetch', (event) => {
         .then((networkResponse) => {
           if (networkResponse && networkResponse.status === 200) {
             const cleaned = cleanResponse(networkResponse.clone());
-            caches.open(CACHE_NAME).then((cache) => {
-              cache.put(event.request, cleaned);
-            });
+            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, cleaned));
           }
           return cleanResponse(networkResponse);
         })
-        .catch(() => {
-          return caches.match(event.request).then((res) => cleanResponse(res));
-        });
+        .catch(() => caches.match(event.request).then((res) => cleanResponse(res)));
     })
   );
 });

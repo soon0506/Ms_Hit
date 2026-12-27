@@ -6,22 +6,36 @@ export class FXEngine {
     this.ctx = this.canvas ? this.canvas.getContext('2d') : null;
     this.particles = [];
     this.animId = null;
+    this.dpr = 1;
 
-    if (this.canvas) {
+    if (this.canvas && this.ctx) {
       this.resize();
       window.addEventListener('resize', () => this.resize());
-      this.loop();
     }
   }
 
+  prefersReducedMotion() {
+    return typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  }
+
   resize() {
-    if (!this.canvas) return;
-    this.canvas.width = window.innerWidth;
-    this.canvas.height = window.innerHeight;
+    if (!this.canvas || !this.ctx) return;
+    this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    this.canvas.width = Math.floor(w * this.dpr);
+    this.canvas.height = Math.floor(h * this.dpr);
+    this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+  }
+
+  ensureLoop() {
+    if (this.animId !== null || !this.ctx) return;
+    this.animId = requestAnimationFrame(() => this.loop());
   }
 
   spawnHitExplosion(x, y) {
-    if (!this.ctx) return;
+    if (!this.ctx || this.prefersReducedMotion()) return;
     const count = 40;
     for (let i = 0; i < count; i++) {
       const angle = Math.random() * Math.PI * 2;
@@ -38,10 +52,11 @@ export class FXEngine {
         type: 'fire'
       });
     }
+    this.ensureLoop();
   }
 
   spawnWaterSplash(x, y) {
-    if (!this.ctx) return;
+    if (!this.ctx || this.prefersReducedMotion()) return;
     const count = 25;
     for (let i = 0; i < count; i++) {
       const angle = Math.random() * Math.PI * 2;
@@ -58,10 +73,11 @@ export class FXEngine {
         type: 'water'
       });
     }
+    this.ensureLoop();
   }
 
   spawnSunkShockwave(x, y) {
-    if (!this.ctx) return;
+    if (!this.ctx || this.prefersReducedMotion()) return;
     this.particles.push({
       x,
       y,
@@ -72,11 +88,27 @@ export class FXEngine {
       decay: 0.03,
       type: 'shockwave'
     });
+    this.ensureLoop();
+  }
+
+  clear() {
+    this.particles = [];
+    if (this.animId !== null) {
+      cancelAnimationFrame(this.animId);
+      this.animId = null;
+    }
+    if (this.ctx) {
+      this.ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+    }
   }
 
   loop() {
-    if (!this.ctx) return;
-    this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+    if (!this.ctx) {
+      this.animId = null;
+      return;
+    }
+
+    this.ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
 
     for (let i = this.particles.length - 1; i >= 0; i--) {
       const p = this.particles[i];
@@ -109,11 +141,16 @@ export class FXEngine {
         this.ctx.restore();
       }
 
-      if (p.alpha <= 0 || p.radius <= 0) {
+      if (p.alpha <= 0 || p.radius <= 0.12) {
         this.particles.splice(i, 1);
       }
     }
 
-    this.animId = requestAnimationFrame(() => this.loop());
+    if (this.particles.length > 0) {
+      this.animId = requestAnimationFrame(() => this.loop());
+    } else {
+      this.ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+      this.animId = null;
+    }
   }
 }

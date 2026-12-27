@@ -4,6 +4,7 @@ export class Ship {
   constructor(config) {
     this.id = config.id;
     this.name = config.name;
+    this.shortName = config.shortName || config.name;
     this.size = config.size;
     this.color = config.color;
     this.icon = config.icon;

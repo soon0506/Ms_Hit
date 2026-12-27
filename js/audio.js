@@ -11,12 +11,22 @@ class SoundEngine {
     if (!this.ctx) {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
       if (AudioCtx) {
-        this.ctx = new AudioCtx();
+        try {
+          this.ctx = new AudioCtx();
+        } catch {
+          this.ctx = null;
+        }
       }
     }
     if (this.ctx && this.ctx.state === 'suspended') {
-      this.ctx.resume();
+      this.ctx.resume().catch(() => {});
     }
+  }
+
+  ready() {
+    if (this.muted) return false;
+    this.init();
+    return Boolean(this.ctx);
   }
 
   initOnFirstTouch() {
@@ -36,8 +46,7 @@ class SoundEngine {
 
   // Tactical Radar Ping
   playRadarPing() {
-    if (this.muted || !this.ctx) return;
-    this.init();
+    if (!this.ready()) return;
     const now = this.ctx.currentTime;
     
     const osc = this.ctx.createOscillator();
@@ -57,10 +66,53 @@ class SoundEngine {
     osc.stop(now + 0.4);
   }
 
+  // Crisp Mechanical Rotate Click
+  playRotate() {
+    if (!this.ready()) return;
+    const now = this.ctx.currentTime;
+
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(620, now);
+    osc.frequency.exponentialRampToValueAtTime(980, now + 0.08);
+
+    gain.gain.setValueAtTime(0.12, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+
+    osc.connect(gain);
+    gain.connect(this.ctx.destination);
+
+    osc.start(now);
+    osc.stop(now + 0.1);
+  }
+
+  // Soft Invalid Placement Buzz
+  playError() {
+    if (!this.ready()) return;
+    const now = this.ctx.currentTime;
+
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(180, now);
+    osc.frequency.linearRampToValueAtTime(120, now + 0.14);
+
+    gain.gain.setValueAtTime(0.1, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+
+    osc.connect(gain);
+    gain.connect(this.ctx.destination);
+
+    osc.start(now);
+    osc.stop(now + 0.16);
+  }
+
   // Sonar Pulse (Deeper oceanic chime)
   playSonarPulse() {
-    if (this.muted || !this.ctx) return;
-    this.init();
+    if (!this.ready()) return;
     const now = this.ctx.currentTime;
 
     const osc = this.ctx.createOscillator();
@@ -83,8 +135,7 @@ class SoundEngine {
 
   // Missile Launch Whistle
   playLaunch() {
-    if (this.muted || !this.ctx) return;
-    this.init();
+    if (!this.ready()) return;
     const now = this.ctx.currentTime;
 
     const osc = this.ctx.createOscillator();
@@ -107,8 +158,7 @@ class SoundEngine {
 
   // Hit & Explosion (Noise + Low Frequency Boom)
   playExplosion() {
-    if (this.muted || !this.ctx) return;
-    this.init();
+    if (!this.ready()) return;
     const now = this.ctx.currentTime;
 
     // Sub-bass boom
@@ -127,7 +177,7 @@ class SoundEngine {
     subOsc.stop(now + 0.6);
 
     // Noise crackle
-    const bufferSize = this.ctx.sampleRate * 0.5;
+    const bufferSize = Math.floor(this.ctx.sampleRate * 0.5);
     const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
     const data = buffer.getChannelData(0);
     for (let i = 0; i < bufferSize; i++) {
@@ -156,11 +206,10 @@ class SoundEngine {
 
   // Miss Water Splash
   playSplash() {
-    if (this.muted || !this.ctx) return;
-    this.init();
+    if (!this.ready()) return;
     const now = this.ctx.currentTime;
 
-    const bufferSize = this.ctx.sampleRate * 0.3;
+    const bufferSize = Math.floor(this.ctx.sampleRate * 0.3);
     const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
     const data = buffer.getChannelData(0);
     for (let i = 0; i < bufferSize; i++) {
@@ -189,8 +238,7 @@ class SoundEngine {
 
   // Sunk Ship Siren/Alarm
   playSunkAlarm() {
-    if (this.muted || !this.ctx) return;
-    this.init();
+    if (!this.ready()) return;
     const now = this.ctx.currentTime;
 
     const osc = this.ctx.createOscillator();
@@ -214,8 +262,7 @@ class SoundEngine {
 
   // Victory Chime
   playVictory() {
-    if (this.muted || !this.ctx) return;
-    this.init();
+    if (!this.ready()) return;
     const notes = [523.25, 659.25, 783.99, 1046.50]; // C5, E5, G5, C6
     notes.forEach((freq, idx) => {
       const now = this.ctx.currentTime + idx * 0.12;
@@ -238,8 +285,7 @@ class SoundEngine {
 
   // Defeat Chime
   playDefeat() {
-    if (this.muted || !this.ctx) return;
-    this.init();
+    if (!this.ready()) return;
     const notes = [400, 350, 300, 250];
     notes.forEach((freq, idx) => {
       const now = this.ctx.currentTime + idx * 0.15;

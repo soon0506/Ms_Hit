@@ -71,3 +71,43 @@
     box-shadow: 0 0 20px rgba(0, 243, 255, 0.8), 0 0 40px rgba(0, 243, 255, 0.5);
   }
 }
+
+/* Ship Placement Snap-In */
+@keyframes shipSnapIn {
+  0% {
+    transform: scale(0.86);
+  }
+  65% {
+    transform: scale(1.06);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+/* Selected Placed Ship Gentle Pulse */
+@keyframes selectedPulse {
+  0%, 100% {
+    box-shadow: inset 0 0 10px rgba(255, 255, 255, 0.5), 0 0 8px var(--ship-color, var(--neon-cyan));
+  }
+  50% {
+    box-shadow: inset 0 0 16px rgba(255, 255, 255, 0.8), 0 0 16px var(--ship-color, var(--neon-cyan));
+  }
+}
+
+/* Invalid Placement / Blocked Rotation Shake */
+@keyframes invalidShake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-4px); }
+  40% { transform: translateX(4px); }
+  60% { transform: translateX(-3px); }
+  80% { transform: translateX(3px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

@@ -5,21 +5,33 @@ import { GRID_SIZE } from '../config.js';
 export class TacticalAI {
   constructor(difficulty = 'smart') {
     this.difficulty = difficulty;
-    this.targetQueue = []; // Cells to target when a hit is made
-    this.currentHits = []; // Active hits of current unsunk ship target
+    this.targetQueue = []; // Candidate cells prioritized in Target Mode
+    this.activeHits = [];  // All hits belonging to ships not yet sunk
   }
 
   reset() {
     this.targetQueue = [];
-    this.currentHits = [];
+    this.activeHits = [];
   }
 
   getNextTarget(opponentBoard) {
-    // If targetQueue has valid targets, pop from queue
+    // Rebuild queue cleanly from active unsunk hits if needed
+    if (this.activeHits.length > 0 && this.targetQueue.length === 0) {
+      this.rebuildTargetQueue(opponentBoard);
+    }
+
     while (this.targetQueue.length > 0) {
       const candidate = this.targetQueue.shift();
       if (!opponentBoard.shotsReceived.has(`${candidate.r},${candidate.c}`)) {
         return candidate;
+      }
+    }
+
+    // Fallback: ensure no valid orthogonal neighbors around active unsunk hits were missed
+    if (this.activeHits.length > 0) {
+      const fallback = this.getAdjacentUnshotCells(this.activeHits, opponentBoard);
+      if (fallback.length > 0) {
+        return fallback[0];
       }
     }
 
@@ -44,59 +56,106 @@ export class TacticalAI {
     return pool[chosenIndex];
   }
 
-  registerAttackResult(r, c, attackResult) {
-    if (attackResult.hit) {
-      if (attackResult.sunk) {
-        // Ship is sunk! Reset target queue for this ship
-        this.currentHits = [];
-        this.targetQueue = [];
+  registerAttackResult(r, c, attackResult, opponentBoard = null) {
+    if (!attackResult || !attackResult.hit) return;
+
+    this.activeHits.push({ r, c });
+
+    if (attackResult.sunk) {
+      if (attackResult.ship && Array.isArray(attackResult.ship.occupiedCells) && attackResult.ship.occupiedCells.length > 0) {
+        // Remove ONLY the sunk ship's cells so hits on adjacent unsunk ships remain tracked
+        const sunkSet = new Set(attackResult.ship.occupiedCells.map(cell => `${cell.r},${cell.c}`));
+        this.activeHits = this.activeHits.filter(h => !sunkSet.has(`${h.r},${h.c}`));
       } else {
-        // Ship hit but not sunk -> enter/expand Target Mode
-        this.currentHits.push({ r, c });
-        this.updateTargetQueue();
+        this.activeHits = [];
+      }
+    }
+
+    this.rebuildTargetQueue(opponentBoard);
+  }
+
+  rebuildTargetQueue(opponentBoard = null) {
+    this.targetQueue = [];
+    if (this.activeHits.length === 0) return;
+
+    const seen = new Set();
+    const isValidTarget = (r, c) => {
+      if (r < 0 || r >= GRID_SIZE || c < 0 || c >= GRID_SIZE) return false;
+      const key = `${r},${c}`;
+      if (seen.has(key)) return false;
+      if (opponentBoard && opponentBoard.shotsReceived.has(key)) return false;
+      return true;
+    };
+
+    const enqueue = (r, c) => {
+      if (isValidTarget(r, c)) {
+        seen.add(`${r},${c}`);
+        this.targetQueue.push({ r, c });
+      }
+    };
+
+    // 1. Prioritize collinear line extensions for contiguous runs of 2+ active hits
+    const hitSet = new Set(this.activeHits.map(h => `${h.r},${h.c}`));
+    for (const hit of this.activeHits) {
+      // Horizontal contiguous pair
+      if (hitSet.has(`${hit.r},${hit.c + 1}`)) {
+        let minC = hit.c;
+        let maxC = hit.c + 1;
+        while (hitSet.has(`${hit.r},${minC - 1}`)) minC--;
+        while (hitSet.has(`${hit.r},${maxC + 1}`)) maxC++;
+        enqueue(hit.r, minC - 1);
+        enqueue(hit.r, maxC + 1);
+      }
+      // Vertical contiguous pair
+      if (hitSet.has(`${hit.r + 1},${hit.c}`)) {
+        let minR = hit.r;
+        let maxR = hit.r + 1;
+        while (hitSet.has(`${minR - 1},${hit.c}`)) minR--;
+        while (hitSet.has(`${maxR + 1},${hit.c}`)) maxR++;
+        enqueue(minR - 1, hit.c);
+        enqueue(maxR + 1, hit.c);
+      }
+    }
+
+    // 2. Append orthogonal neighbors of all remaining active hits (handles parallel adjacent ships)
+    const dirs = [
+      { dr: -1, dc: 0 },
+      { dr: 1, dc: 0 },
+      { dr: 0, dc: -1 },
+      { dr: 0, dc: 1 }
+    ];
+    for (const hit of this.activeHits) {
+      for (const { dr, dc } of dirs) {
+        enqueue(hit.r + dr, hit.c + dc);
       }
     }
   }
 
-  updateTargetQueue() {
-    this.targetQueue = [];
-
-    if (this.currentHits.length === 1) {
-      // 1 hit: Add 4 cardinal neighbors
-      const { r, c } = this.currentHits[0];
-      const neighbors = [
-        { r: r - 1, c },
-        { r: r + 1, c },
-        { r, c: c - 1 },
-        { r, c: c + 1 }
-      ];
-
-      for (const n of neighbors) {
-        if (n.r >= 0 && n.r < GRID_SIZE && n.c >= 0 && n.c < GRID_SIZE) {
-          this.targetQueue.push(n);
+  getAdjacentUnshotCells(hits, opponentBoard) {
+    const out = [];
+    const seen = new Set();
+    const dirs = [
+      { dr: -1, dc: 0 },
+      { dr: 1, dc: 0 },
+      { dr: 0, dc: -1 },
+      { dr: 0, dc: 1 }
+    ];
+    for (const hit of hits) {
+      for (const { dr, dc } of dirs) {
+        const r = hit.r + dr;
+        const c = hit.c + dc;
+        const key = `${r},${c}`;
+        if (
+          r >= 0 && r < GRID_SIZE &&
+          c >= 0 && c < GRID_SIZE &&
+          !seen.has(key) &&
+          !opponentBoard.shotsReceived.has(key)
+        ) {
+          seen.add(key);
+          out.push({ r, c });
         }
       }
-    } else if (this.currentHits.length >= 2) {
-      // 2+ hits: Determine orientation line (horizontal or vertical)
-      const isHorizontal = this.currentHits[0].r === this.currentHits[1].r;
-
-      if (isHorizontal) {
-        const row = this.currentHits[0].r;
-        const cols = this.currentHits.map(h => h.c).sort((a, b) => a - b);
-        const minC = cols[0];
-        const maxC = cols[cols.length - 1];
-
-        if (minC - 1 >= 0) this.targetQueue.push({ r: row, c: minC - 1 });
-        if (maxC + 1 < GRID_SIZE) this.targetQueue.push({ r: row, c: maxC + 1 });
-      } else {
-        const col = this.currentHits[0].c;
-        const rows = this.currentHits.map(h => h.r).sort((a, b) => a - b);
-        const minR = rows[0];
-        const maxR = rows[rows.length - 1];
-
-        if (minR - 1 >= 0) this.targetQueue.push({ r: minR - 1, c: col });
-        if (maxR + 1 < GRID_SIZE) this.targetQueue.push({ r: maxR + 1, c: col });
-      }
     }
+    return out;
   }
 }
