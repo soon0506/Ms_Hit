@@ -36,7 +36,8 @@ export class FXEngine {
 
   spawnHitExplosion(x, y) {
     if (!this.ctx || this.prefersReducedMotion()) return;
-    const count = 40;
+    const count = 42;
+    const palette = ['#ff4b3e', '#ffd15c', '#ffffff'];
     for (let i = 0; i < count; i++) {
       const angle = Math.random() * Math.PI * 2;
       const speed = 2 + Math.random() * 8;
@@ -46,7 +47,7 @@ export class FXEngine {
         vx: Math.cos(angle) * speed,
         vy: Math.sin(angle) * speed,
         radius: 2 + Math.random() * 5,
-        color: i % 2 === 0 ? '#ff3300' : '#ffb700',
+        color: palette[i % palette.length],
         alpha: 1,
         decay: 0.02 + Math.random() * 0.03,
         type: 'fire'
@@ -57,7 +58,7 @@ export class FXEngine {
 
   spawnWaterSplash(x, y) {
     if (!this.ctx || this.prefersReducedMotion()) return;
-    const count = 25;
+    const count = 26;
     for (let i = 0; i < count; i++) {
       const angle = Math.random() * Math.PI * 2;
       const speed = 1 + Math.random() * 4;
@@ -67,7 +68,7 @@ export class FXEngine {
         vx: Math.cos(angle) * speed,
         vy: Math.sin(angle) * speed - 1,
         radius: 1.5 + Math.random() * 3.5,
-        color: '#00e5ff',
+        color: i % 3 === 0 ? '#ffffff' : '#8ed8ff',
         alpha: 1,
         decay: 0.02 + Math.random() * 0.02,
         type: 'water'
@@ -83,9 +84,19 @@ export class FXEngine {
       y,
       radius: 5,
       maxRadius: 100,
-      color: '#ff0055',
+      color: '#ff4b3e',
       alpha: 1,
-      decay: 0.03,
+      decay: 0.028,
+      type: 'shockwave'
+    });
+    this.particles.push({
+      x,
+      y,
+      radius: 2,
+      maxRadius: 75,
+      color: '#ffd15c',
+      alpha: 0.95,
+      decay: 0.036,
       type: 'shockwave'
     });
     this.ensureLoop();

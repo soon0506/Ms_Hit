@@ -1,7 +1,10 @@
-const CACHE_NAME = 'battleship-v2.6-cache-v3';
+const CACHE_NAME = 'battleship-v2.7-cache-v4';
 const ASSETS_TO_CACHE = [
   'index.html',
   'manifest.json',
+  'icons/icon-180.png',
+  'icons/icon-192.png',
+  'icons/icon-512.png',
   'css/style.css',
   'css/animations.css',
   'js/config.js',

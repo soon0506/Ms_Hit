@@ -109,6 +109,8 @@ async function copyTargetText(button, target) {
   }
 }
 
+const SAVE_STORAGE_KEY = 'mshit_saved_game_v1';
+
 class GameController {
   constructor() {
     this.mode = GAME_MODES.PASS_AND_PLAY;
@@ -135,6 +137,16 @@ class GameController {
     this.localFleetReady = false;
     this.remoteFleetReady = false;
 
+    // Pause, 2-step exit, 2-tap reset, and local resume state
+    this.isPaused = false;
+    this.deferredAfterResume = null;
+    this.reopenPauseAfterTutorial = false;
+    this.pendingNextPlayerIndex = null;
+    this.exitConfirmArmed = false;
+    this.exitConfirmTimer = null;
+    this.resetConfirmArmed = false;
+    this.resetConfirmTimer = null;
+
     // Game-over / answer sheet state
     this.lastWinnerIndex = 0;
 
@@ -153,6 +165,9 @@ class GameController {
     this.initDialogFallbacks();
     this.initCopyCommands();
     this.initEventListeners();
+    this.initLifecycleGuards();
+    this.updateHeaderAction();
+    this.refreshResumeBanner();
     this.checkDeepLinkRoom();
   }
 
@@ -222,6 +237,8 @@ class GameController {
       clearTimeout(this.guideFeedbackTimer);
       this.guideFeedbackTimer = null;
     }
+    this.disarmExitConfirm();
+    this.disarmResetConfirm();
   }
 
   openDialog(id) {
@@ -239,10 +256,357 @@ class GameController {
   }
 
   closeAllDialogs() {
-    ['modal-qr', 'modal-remote', 'modal-gameover', 'modal-answer-sheet', 'modal-tutorial'].forEach(
+    ['modal-pause', 'modal-qr', 'modal-remote', 'modal-gameover', 'modal-answer-sheet', 'modal-tutorial'].forEach(
       (id) => this.closeDialog(id)
     );
     this.ui.hidePrivacyOverlay();
+    this.isPaused = false;
+    this.reopenPauseAfterTutorial = false;
+  }
+
+  // Lifecycle guards: auto-save on background/hide & warn before closing mid-game
+  initLifecycleGuards() {
+    window.addEventListener('beforeunload', (e) => {
+      if (this.hasActiveUnsavedSession()) {
+        this.saveGameSnapshot();
+        e.preventDefault();
+        e.returnValue = '';
+      }
+    });
+
+    window.addEventListener('pagehide', () => {
+      this.saveGameSnapshot();
+    });
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') {
+        this.saveGameSnapshot();
+      }
+    });
+  }
+
+  hasActiveUnsavedSession() {
+    if (this.currentPhase === 'BATTLE') return true;
+    if (this.mode === GAME_MODES.REMOTE_P2P && this.net && this.net.connected && this.currentPhase === 'PLACEMENT') {
+      return true;
+    }
+    if (this.currentPhase === 'PLACEMENT') {
+      const placed = this.getActivePlacementBoard().ships.filter((s) => s.placed).length;
+      return placed >= 2 || this.activePlayerIndex === 1;
+    }
+    return false;
+  }
+
+  isPersistableMode() {
+    return this.mode === GAME_MODES.PASS_AND_PLAY || this.mode === GAME_MODES.VS_AI;
+  }
+
+  hasWorthSavingProgress() {
+    if (!this.isPersistableMode()) return false;
+    if (this.currentPhase === 'BATTLE') return true;
+    if (this.currentPhase === 'PLACEMENT') {
+      if (this.activePlayerIndex === 1) return true;
+      return this.player1Board.ships.some((s) => s.placed);
+    }
+    return false;
+  }
+
+  saveGameSnapshot() {
+    if (!this.hasWorthSavingProgress()) return;
+    try {
+      const effectiveActiveIndex =
+        this.pendingNextPlayerIndex !== null ? this.pendingNextPlayerIndex : this.activePlayerIndex;
+      const snapshot = {
+        version: 1,
+        savedAt: Date.now(),
+        mode: this.mode,
+        phase: this.currentPhase,
+        activePlayerIndex: effectiveActiveIndex,
+        player1Board: this.player1Board.serialize(),
+        player2Board: this.player2Board.serialize(),
+        ai: this.mode === GAME_MODES.VS_AI ? this.ai.serialize() : null
+      };
+      window.localStorage.setItem(SAVE_STORAGE_KEY, JSON.stringify(snapshot));
+    } catch {
+      // Ignore storage quota or private-mode restrictions
+    }
+  }
+
+  loadGameSnapshot() {
+    try {
+      const raw = window.localStorage.getItem(SAVE_STORAGE_KEY);
+      if (!raw) return null;
+      const data = JSON.parse(raw);
+      if (!data || data.version !== 1) return null;
+      if (data.mode !== GAME_MODES.PASS_AND_PLAY && data.mode !== GAME_MODES.VS_AI) return null;
+      if (data.phase !== 'PLACEMENT' && data.phase !== 'BATTLE') return null;
+      if (data.activePlayerIndex !== 0 && data.activePlayerIndex !== 1) return null;
+      if (!data.player1Board || !data.player2Board) return null;
+      return data;
+    } catch {
+      return null;
+    }
+  }
+
+  clearGameSnapshot() {
+    try {
+      window.localStorage.removeItem(SAVE_STORAGE_KEY);
+    } catch {
+      // Ignore storage restrictions
+    }
+    this.refreshResumeBanner();
+  }
+
+  formatSavedMeta(snapshot) {
+    const modeLabel = snapshot.mode === GAME_MODES.VS_AI ? '🤖 인공지능 대전' : '📱 기기 1대 모드';
+    if (snapshot.phase === 'PLACEMENT') {
+      if (snapshot.mode === GAME_MODES.PASS_AND_PLAY && snapshot.activePlayerIndex === 1) {
+        const count = Array.isArray(snapshot.player2Board?.ships) ? snapshot.player2Board.ships.length : 0;
+        return `${modeLabel} · 플레이어 2 함대 배치 (${count}/4)`;
+      }
+      const count = Array.isArray(snapshot.player1Board?.ships) ? snapshot.player1Board.ships.length : 0;
+      return `${modeLabel} · 함대 배치 중 (${count}/4)`;
+    }
+    const shots1 = Array.isArray(snapshot.player1Board?.shots) ? snapshot.player1Board.shots.length : 0;
+    const shots2 = Array.isArray(snapshot.player2Board?.shots) ? snapshot.player2Board.shots.length : 0;
+    const totalShots = shots1 + shots2;
+    const turnNum = Math.floor(totalShots / 2) + 1;
+    return `${modeLabel} · 전투 ${turnNum}턴 진행 중`;
+  }
+
+  refreshResumeBanner() {
+    const box = document.getElementById('resume-game-box');
+    const meta = document.getElementById('resume-game-meta');
+    if (!box) return;
+
+    const snapshot = this.loadGameSnapshot();
+    if (!snapshot) {
+      box.classList.add('hidden');
+      if (meta) meta.textContent = '';
+      return;
+    }
+
+    if (meta) {
+      meta.textContent = this.formatSavedMeta(snapshot);
+    }
+    box.classList.remove('hidden');
+  }
+
+  resumeSavedGame() {
+    const snapshot = this.loadGameSnapshot();
+    if (!snapshot) {
+      this.refreshResumeBanner();
+      return;
+    }
+
+    this.sessionToken++;
+    this.clearPendingTimers();
+    this.closeAllDialogs();
+    this.fx.clear();
+
+    if (this.net) {
+      this.net.disconnect();
+      this.net = null;
+    }
+
+    this.mode = snapshot.mode;
+    this.player1Board.deserialize(snapshot.player1Board);
+    this.player2Board.deserialize(snapshot.player2Board);
+
+    // Guard against restoring an already-finished battle snapshot
+    if (
+      snapshot.phase === 'BATTLE' &&
+      (this.player1Board.allShipsSunk() || this.player2Board.allShipsSunk())
+    ) {
+      this.clearGameSnapshot();
+      return;
+    }
+
+    if (this.mode === GAME_MODES.VS_AI) {
+      if (!this.player2Board.allShipsPlaced()) {
+        this.player2Board.autoPlaceAllShips();
+      }
+      this.ai.deserialize(snapshot.ai, this.player1Board);
+    } else {
+      this.ai.reset();
+    }
+
+    this.activePlayerIndex = snapshot.activePlayerIndex;
+    this.pendingNextPlayerIndex = null;
+    this.isHorizontal = true;
+    this.isProcessingShot = false;
+    this.localFleetReady = false;
+    this.remoteFleetReady = false;
+    this.hoverCell = null;
+    this.hoverPreview = null;
+    this.dragState = null;
+    this.lastPlacedShipId = null;
+    this.shakeShipId = null;
+    this.clearGuideFeedback();
+
+    const finishResume = () => {
+      if (snapshot.phase === 'PLACEMENT') {
+        this.currentPhase = 'PLACEMENT';
+        this.selectedShip = this.getActivePlacementBoard().getNextUnplacedShip();
+        this.showScreen('screen-placement');
+        this.setupPlacementGrid();
+        this.updatePlacementUI();
+      } else {
+        this.currentPhase = 'BATTLE';
+        this.showScreen('screen-battle');
+        this.setupBattleGrids();
+        this.updateBattleUI();
+        if (this.mode === GAME_MODES.VS_AI && this.activePlayerIndex === 1) {
+          this.isProcessingShot = true;
+          this.updateBattleUI();
+          this.scheduleTimer(() => this.executeAITurn(), 450);
+        }
+      }
+      soundEngine.playSonarPulse();
+    };
+
+    // Pass & Play security rule: ALWAYS show privacy curtain before revealing board on resume!
+    if (this.mode === GAME_MODES.PASS_AND_PLAY) {
+      const targetScreen = snapshot.phase === 'PLACEMENT' ? 'screen-placement' : 'screen-battle';
+      this.currentPhase = snapshot.phase;
+      this.showScreen(targetScreen);
+      const label =
+        snapshot.phase === 'PLACEMENT'
+          ? `${this.getActivePlayerName()} (함대 배치 이어하기)`
+          : `${this.getActivePlayerName()} (전투 이어하기)`;
+      this.ui.showPrivacyOverlay(label, () => finishResume());
+    } else {
+      finishResume();
+    }
+  }
+
+  updateHeaderAction() {
+    const btn = document.getElementById('btn-restart');
+    if (!btn) return;
+
+    if (this.currentPhase === 'MODE_SELECT') {
+      btn.classList.add('hidden');
+      return;
+    }
+
+    btn.classList.remove('hidden');
+    if (this.currentPhase === 'GAME_OVER') {
+      btn.textContent = '메뉴 ↩';
+      btn.classList.remove('btn-pause');
+      btn.classList.add('btn-primary');
+    } else {
+      btn.textContent = '⏸ 일시정지';
+      btn.classList.remove('btn-primary');
+      btn.classList.add('btn-pause');
+    }
+  }
+
+  syncAudioButtons(isMuted) {
+    ['btn-audio-toggle', 'btn-pause-audio'].forEach((id) => {
+      const btn = document.getElementById(id);
+      if (!btn) return;
+      btn.textContent = isMuted ? '🔇 MUTE' : '🔊 SOUND';
+      btn.classList.toggle('muted', isMuted);
+      btn.setAttribute('aria-pressed', String(isMuted));
+    });
+  }
+
+  openPauseModal() {
+    if (this.currentPhase === 'MODE_SELECT') return;
+    if (this.currentPhase === 'GAME_OVER') {
+      this.backToMenu();
+      return;
+    }
+
+    this.isPaused = true;
+    this.disarmExitConfirm();
+    this.syncAudioButtons(soundEngine.muted);
+
+    const badge = document.getElementById('pause-status-badge');
+    const desc = document.getElementById('pause-status-desc');
+
+    if (badge) {
+      if (this.mode === GAME_MODES.REMOTE_P2P) {
+        badge.textContent = '🌐 2기기 실시간 대전 · 연결 유지됨';
+      } else if (this.mode === GAME_MODES.VS_AI) {
+        badge.textContent = '🤖 인공지능 대전 · 자동 저장됨';
+      } else {
+        badge.textContent = '📱 기기 1대 모드 · 자동 저장됨';
+      }
+    }
+
+    if (desc) {
+      desc.textContent =
+        this.mode === GAME_MODES.REMOTE_P2P
+          ? '상대방과의 연결을 유지한 채 잠시 멈춰 있습니다. 계속하기를 누르면 바로 복귀합니다.'
+          : '현재 보드와 턴 상태가 안전하게 유지되고 있습니다. 언제든 계속할 수 있어요.';
+    }
+
+    this.openDialog('modal-pause');
+  }
+
+  disarmExitConfirm() {
+    this.exitConfirmArmed = false;
+    if (this.exitConfirmTimer) {
+      clearTimeout(this.exitConfirmTimer);
+      this.exitConfirmTimer = null;
+    }
+    const exitBtn = document.getElementById('btn-pause-exit');
+    const warning = document.getElementById('pause-exit-warning');
+    if (exitBtn) {
+      exitBtn.textContent = '🏠 메인 메뉴로 나가기';
+      exitBtn.classList.remove('btn-danger-armed');
+    }
+    if (warning) {
+      warning.classList.remove('visible');
+      warning.textContent = '';
+    }
+  }
+
+  handlePauseExitClick() {
+    if (!this.exitConfirmArmed) {
+      this.exitConfirmArmed = true;
+      const exitBtn = document.getElementById('btn-pause-exit');
+      const warning = document.getElementById('pause-exit-warning');
+
+      if (exitBtn) {
+        exitBtn.textContent = '🚪 네, 메인 메뉴로 나가기';
+        exitBtn.classList.add('btn-danger-armed');
+      }
+      if (warning) {
+        warning.textContent =
+          this.mode === GAME_MODES.REMOTE_P2P
+            ? '⚠️ 지금 나가면 상대방과의 실시간 연결이 종료됩니다! 정말 나가시겠어요?'
+            : '진행 상태는 자동 저장되어 메인에서 이어할 수 있어요. 메인으로 나갈까요?';
+        warning.classList.add('visible');
+      }
+
+      soundEngine.playRadarPing();
+      if (this.exitConfirmTimer) clearTimeout(this.exitConfirmTimer);
+      this.exitConfirmTimer = setTimeout(() => this.disarmExitConfirm(), 6000);
+      return;
+    }
+
+    // Confirmed exit! Save local progress if applicable, then return cleanly to menu.
+    if (this.isPersistableMode() && this.hasWorthSavingProgress()) {
+      this.saveGameSnapshot();
+      this.backToMenu({ keepSave: true });
+    } else {
+      this.backToMenu({ keepSave: false });
+    }
+  }
+
+  disarmResetConfirm() {
+    this.resetConfirmArmed = false;
+    if (this.resetConfirmTimer) {
+      clearTimeout(this.resetConfirmTimer);
+      this.resetConfirmTimer = null;
+    }
+    const resetBtn = document.getElementById('btn-reset-place');
+    if (resetBtn) {
+      resetBtn.textContent = '↺ 초기화';
+      resetBtn.classList.remove('btn-reset-armed');
+    }
   }
 
   getShareBaseUrl() {
@@ -256,6 +620,22 @@ class GameController {
   }
 
   initEventListeners() {
+    // Auto-Save Resume & Discard Buttons
+    const resumeBtn = document.getElementById('btn-resume-game');
+    if (resumeBtn) {
+      resumeBtn.addEventListener('click', () => {
+        this.resumeSavedGame();
+      });
+    }
+
+    const discardSaveBtn = document.getElementById('btn-discard-save');
+    if (discardSaveBtn) {
+      discardSaveBtn.addEventListener('click', () => {
+        this.clearGameSnapshot();
+        soundEngine.playRotate();
+      });
+    }
+
     // Mode Select Buttons
     document.getElementById('btn-mode-pass').addEventListener('click', () => {
       this.startMode(GAME_MODES.PASS_AND_PLAY);
@@ -291,6 +671,53 @@ class GameController {
           });
         } catch {
           // User canceled share sheet
+        }
+      });
+    }
+
+    // Pause Modal Listeners
+    const pauseDialog = document.getElementById('modal-pause');
+    const pauseResumeBtn = document.getElementById('btn-pause-resume');
+    const pauseExitBtn = document.getElementById('btn-pause-exit');
+    const pauseTutBtn = document.getElementById('btn-pause-tutorial');
+    const pauseAudioBtn = document.getElementById('btn-pause-audio');
+
+    if (pauseResumeBtn) {
+      pauseResumeBtn.addEventListener('click', () => {
+        this.closeDialog('modal-pause');
+      });
+    }
+
+    if (pauseExitBtn) {
+      pauseExitBtn.addEventListener('click', () => {
+        this.handlePauseExitClick();
+      });
+    }
+
+    if (pauseTutBtn) {
+      pauseTutBtn.addEventListener('click', () => {
+        this.reopenPauseAfterTutorial = true;
+        this.closeDialog('modal-pause');
+        this.showTutorialModal();
+      });
+    }
+
+    if (pauseAudioBtn) {
+      pauseAudioBtn.addEventListener('click', () => {
+        const isMuted = soundEngine.toggleMute();
+        this.syncAudioButtons(isMuted);
+      });
+    }
+
+    if (pauseDialog) {
+      pauseDialog.addEventListener('close', () => {
+        this.disarmExitConfirm();
+        if (this.reopenPauseAfterTutorial) return;
+        this.isPaused = false;
+        if (this.deferredAfterResume) {
+          const deferred = this.deferredAfterResume;
+          this.deferredAfterResume = null;
+          deferred();
         }
       });
     }
@@ -343,6 +770,18 @@ class GameController {
       this.closeDialog('modal-tutorial');
     });
 
+    const tutorialDialog = document.getElementById('modal-tutorial');
+    if (tutorialDialog) {
+      tutorialDialog.addEventListener('close', () => {
+        if (this.reopenPauseAfterTutorial) {
+          this.reopenPauseAfterTutorial = false;
+          if (this.currentPhase === 'PLACEMENT' || this.currentPhase === 'BATTLE') {
+            this.openPauseModal();
+          }
+        }
+      });
+    }
+
     document.getElementById('btn-tut-prev').addEventListener('click', () => {
       if (this.tutorialSlideIdx > 0) {
         this.tutorialSlideIdx--;
@@ -392,19 +831,19 @@ class GameController {
     if (audioBtn) {
       audioBtn.addEventListener('click', () => {
         const isMuted = soundEngine.toggleMute();
-        audioBtn.textContent = isMuted ? '🔇 MUTE' : '🔊 SOUND';
-        audioBtn.classList.toggle('muted', isMuted);
-        audioBtn.setAttribute('aria-pressed', String(isMuted));
+        this.syncAudioButtons(isMuted);
       });
     }
 
     // Placement Controls
     document.getElementById('btn-rotate').addEventListener('click', () => {
+      this.disarmResetConfirm();
       this.handleRotateAction();
     });
 
     document.getElementById('btn-unplace-selected').addEventListener('click', () => {
       if (this.currentPhase !== 'PLACEMENT' || this.localFleetReady) return;
+      this.disarmResetConfirm();
       const board = this.getActivePlacementBoard();
       if (this.selectedShip && this.selectedShip.placed) {
         const ship = this.selectedShip;
@@ -419,6 +858,7 @@ class GameController {
     // Auto Place Ships Button
     document.getElementById('btn-auto-place').addEventListener('click', () => {
       if (this.currentPhase !== 'PLACEMENT' || this.localFleetReady) return;
+      this.disarmResetConfirm();
       const activeBoard = this.getActivePlacementBoard();
       activeBoard.autoPlaceAllShips();
       this.selectedShip = null;
@@ -428,11 +868,27 @@ class GameController {
       this.updatePlacementUI();
     });
 
-    // Reset Ships Placement
+    // Reset Ships Placement (2-tap safety guard when >= 2 ships are already placed)
     document.getElementById('btn-reset-place').addEventListener('click', () => {
       if (this.currentPhase !== 'PLACEMENT' || this.localFleetReady) return;
       const activeBoard = this.getActivePlacementBoard();
-      activeBoard.ships.forEach(s => activeBoard.removeShip(s));
+      const placedCount = activeBoard.ships.filter((s) => s.placed).length;
+
+      if (placedCount >= 2 && !this.resetConfirmArmed) {
+        this.resetConfirmArmed = true;
+        const resetBtn = document.getElementById('btn-reset-place');
+        if (resetBtn) {
+          resetBtn.textContent = '⚠️ 정말 초기화?';
+          resetBtn.classList.add('btn-reset-armed');
+        }
+        soundEngine.playRadarPing();
+        if (this.resetConfirmTimer) clearTimeout(this.resetConfirmTimer);
+        this.resetConfirmTimer = setTimeout(() => this.disarmResetConfirm(), 3500);
+        return;
+      }
+
+      this.disarmResetConfirm();
+      activeBoard.ships.forEach((s) => activeBoard.removeShip(s));
       this.isHorizontal = true;
       this.selectedShip = activeBoard.getNextUnplacedShip();
       this.hoverPreview = null;
@@ -443,12 +899,17 @@ class GameController {
 
     // Finish Placement / Start Battle
     document.getElementById('btn-start-battle').addEventListener('click', () => {
+      this.disarmResetConfirm();
       this.onPlacementFinished();
     });
 
-    // Restart / Back to Menu
+    // Header Pause / Safe Menu Button
     document.getElementById('btn-restart').addEventListener('click', () => {
-      this.backToMenu();
+      if (this.currentPhase === 'PLACEMENT' || this.currentPhase === 'BATTLE') {
+        this.openPauseModal();
+      } else {
+        this.backToMenu();
+      }
     });
 
     // Keyboard Shortcut (R key rotates ship during placement)
@@ -620,12 +1081,18 @@ class GameController {
       this.net = null;
     }
 
+    if (mode === GAME_MODES.PASS_AND_PLAY || mode === GAME_MODES.VS_AI) {
+      this.clearGameSnapshot();
+    }
+
     this.mode = mode;
     this.player1Board.reset();
     this.player2Board.reset();
     this.ai.reset();
 
     this.activePlayerIndex = 0;
+    this.pendingNextPlayerIndex = null;
+    this.deferredAfterResume = null;
     this.isHorizontal = true;
     this.isProcessingShot = false;
     this.localFleetReady = false;
@@ -644,8 +1111,8 @@ class GameController {
     // Auto-select the first unplaced ship immediately for effortless manual placement!
     this.selectedShip = this.getActivePlacementBoard().getNextUnplacedShip();
 
-    this.showScreen('screen-placement');
     this.currentPhase = 'PLACEMENT';
+    this.showScreen('screen-placement');
 
     this.setupPlacementGrid();
     this.updatePlacementUI();
@@ -813,6 +1280,7 @@ class GameController {
       const board = this.getActivePlacementBoard();
       const occupantId = board.grid[r][c].shipId;
 
+      this.disarmResetConfirm();
       this.clearGuideFeedback();
 
       // Case 1: An unplaced ship is selected -> aim & drop (works smoothly with tap or touch-slide!)
@@ -1211,6 +1679,7 @@ class GameController {
         }
       }
       this.hoverPreview = null;
+      this.disarmResetConfirm();
       soundEngine.playRadarPing();
       this.updatePlacementUI();
     });
@@ -1229,6 +1698,8 @@ class GameController {
     if (waitingBanner) {
       waitingBanner.classList.toggle('hidden', !(this.mode === GAME_MODES.REMOTE_P2P && this.localFleetReady && !this.remoteFleetReady));
     }
+
+    this.saveGameSnapshot();
   }
 
   onPlacementFinished() {
@@ -1238,7 +1709,10 @@ class GameController {
     if (this.mode === GAME_MODES.PASS_AND_PLAY) {
       if (this.activePlayerIndex === 0) {
         // Player 1 finished placement -> Curtain overlay -> Player 2 placement
+        this.pendingNextPlayerIndex = 1;
+        this.saveGameSnapshot();
         this.ui.showPrivacyOverlay('플레이어 2 (함대 배치)', () => {
+          this.pendingNextPlayerIndex = null;
           this.activePlayerIndex = 1;
           this.isHorizontal = true;
           this.hoverPreview = null;
@@ -1250,7 +1724,9 @@ class GameController {
         });
       } else {
         // Player 2 finished placement -> Curtain overlay -> Hand back to Player 1 for Turn 1!
+        this.pendingNextPlayerIndex = 0;
         this.ui.showPrivacyOverlay('플레이어 1 (전투 개시)', () => {
+          this.pendingNextPlayerIndex = null;
           this.activePlayerIndex = 0;
           this.startBattlePhase();
         });
@@ -1278,10 +1754,12 @@ class GameController {
   startBattlePhase() {
     this.currentPhase = 'BATTLE';
     this.isProcessingShot = false;
+    this.pendingNextPlayerIndex = null;
     this.showScreen('screen-battle');
 
     this.setupBattleGrids();
     this.updateBattleUI();
+    this.saveGameSnapshot();
     soundEngine.playSonarPulse();
   }
 
@@ -1371,17 +1849,36 @@ class GameController {
       if (this.mode === GAME_MODES.VS_AI) {
         this.activePlayerIndex = 1;
         this.updateBattleUI();
-        this.scheduleTimer(() => this.executeAITurn(), 900);
-      } else if (this.mode === GAME_MODES.PASS_AND_PLAY) {
+        this.saveGameSnapshot();
         this.scheduleTimer(() => {
-          this.isProcessingShot = false;
-          const nextIndex = this.activePlayerIndex === 0 ? 1 : 0;
-          const nextName = nextIndex === 0 ? '플레이어 1' : '플레이어 2';
+          if (this.isPaused) {
+            this.deferredAfterResume = () => this.executeAITurn();
+            return;
+          }
+          this.executeAITurn();
+        }, 900);
+      } else if (this.mode === GAME_MODES.PASS_AND_PLAY) {
+        const nextIndex = this.activePlayerIndex === 0 ? 1 : 0;
+        const nextName = nextIndex === 0 ? '플레이어 1' : '플레이어 2';
+        this.pendingNextPlayerIndex = nextIndex;
+        this.saveGameSnapshot();
 
+        const openNextCurtain = () => {
+          this.isProcessingShot = false;
           this.ui.showPrivacyOverlay(nextName, () => {
+            this.pendingNextPlayerIndex = null;
             this.activePlayerIndex = nextIndex;
             this.updateBattleUI();
+            this.saveGameSnapshot();
           });
+        };
+
+        this.scheduleTimer(() => {
+          if (this.isPaused) {
+            this.deferredAfterResume = openNextCurtain;
+            return;
+          }
+          openNextCurtain();
         }, 1100);
       }
     }, 300);
@@ -1395,6 +1892,7 @@ class GameController {
       this.isProcessingShot = false;
       this.activePlayerIndex = 0;
       this.updateBattleUI();
+      this.saveGameSnapshot();
       return;
     }
 
@@ -1420,6 +1918,7 @@ class GameController {
       this.isProcessingShot = false;
       this.activePlayerIndex = 0;
       this.updateBattleUI();
+      this.saveGameSnapshot();
     }, 500);
   }
 
@@ -1474,6 +1973,13 @@ class GameController {
 
   handleGameOver(winnerName, isPositiveVictory = true) {
     this.currentPhase = 'GAME_OVER';
+    this.pendingNextPlayerIndex = null;
+    this.deferredAfterResume = null;
+    this.isPaused = false;
+    this.closeDialog('modal-pause');
+    this.clearGameSnapshot();
+    this.updateHeaderAction();
+
     const playWinFanfare = this.mode === GAME_MODES.PASS_AND_PLAY || isPositiveVictory;
 
     if (playWinFanfare) {
@@ -1693,9 +2199,11 @@ class GameController {
     document.querySelectorAll('.screen').forEach((s) => s.classList.add('hidden'));
     const target = document.getElementById(screenId);
     if (target) target.classList.remove('hidden');
+    this.updateHeaderAction();
   }
 
-  backToMenu() {
+  backToMenu(options = {}) {
+    const keepSave = Boolean(options && options.keepSave);
     this.sessionToken++;
     this.clearPendingTimers();
     this.closeAllDialogs();
@@ -1703,6 +2211,9 @@ class GameController {
 
     this.currentPhase = 'MODE_SELECT';
     this.isProcessingShot = false;
+    this.isPaused = false;
+    this.deferredAfterResume = null;
+    this.pendingNextPlayerIndex = null;
     this.localFleetReady = false;
     this.remoteFleetReady = false;
     this.dragState = null;
@@ -1713,7 +2224,13 @@ class GameController {
       this.net.disconnect();
       this.net = null;
     }
+
+    if (!keepSave) {
+      this.clearGameSnapshot();
+    }
+
     this.showScreen('screen-menu');
+    this.refreshResumeBanner();
   }
 }
 

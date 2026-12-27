@@ -1,16 +1,18 @@
-/* Modern Cyber-Oceanic Design System for Battleship */
+/* Icon-F Maritime Cobalt Design System for Battleship */
 
 :root {
   color-scheme: dark;
-  --bg-dark: #070d1e;
-  --bg-card: rgba(14, 25, 52, 0.88);
-  --border-cyan: rgba(0, 243, 255, 0.3);
-  --neon-cyan: #00f3ff;
-  --neon-green: #00ff9d;
-  --neon-amber: #ffb700;
-  --neon-red: #ff0055;
-  --text-main: #f0f6fc;
-  --text-muted: #9aa7b8;
+  --cobalt-vivid: #1565f5;
+  --cobalt-mid: #0e4ad8;
+  --bg-dark: #071b4a;
+  --bg-card: rgba(11, 40, 108, 0.88);
+  --border-cyan: rgba(142, 216, 255, 0.36);
+  --neon-cyan: #7ad2ff;
+  --neon-green: #38e2a0;
+  --neon-amber: #ffd15c;
+  --neon-red: #ff4b3e;
+  --text-main: #ffffff;
+  --text-muted: #c2dcfa;
   --font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --cell-size: clamp(34px, 6.2vw, 48px);
 }
@@ -34,8 +36,9 @@ code,
 body {
   background-color: var(--bg-dark);
   background-image:
-    radial-gradient(circle at 50% 20%, rgba(0, 243, 255, 0.08) 0%, transparent 60%),
-    linear-gradient(180deg, #070d1e 0%, #03060d 100%);
+    radial-gradient(circle at 50% -5%, rgba(21, 101, 245, 0.55) 0%, rgba(14, 74, 216, 0.22) 38%, transparent 70%),
+    radial-gradient(circle at 85% 90%, rgba(255, 75, 62, 0.1) 0%, transparent 45%),
+    linear-gradient(180deg, #0d3694 0%, #08205b 52%, #05133a 100%);
   color: var(--text-main);
   font-family: var(--font-family);
   min-height: 100dvh;
@@ -58,7 +61,7 @@ body {
 
 /* High-Contrast Keyboard Focus Ring */
 :where(a, button, input, select, textarea, [tabindex]):focus-visible {
-  outline: 3px solid var(--neon-cyan);
+  outline: 3px solid var(--neon-amber);
   outline-offset: 3px;
 }
 
@@ -99,34 +102,38 @@ body {
   justify-content: space-between;
   align-items: center;
   gap: 10px;
-  padding: 12px 18px;
+  padding: 10px 16px;
   background: var(--bg-card);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
   border: 1px solid var(--border-cyan);
-  border-radius: 16px;
+  border-radius: 18px;
   margin-bottom: 18px;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+  box-shadow: 0 10px 30px rgba(4, 15, 48, 0.45);
 }
 
 .brand {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   min-width: 0;
 }
 
-.brand-icon {
-  font-size: 1.65rem;
-  filter: drop-shadow(0 0 8px var(--neon-cyan));
+.brand-logo {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  border: 1.5px solid rgba(255, 255, 255, 0.45);
+  box-shadow: 0 3px 10px rgba(4, 18, 58, 0.5);
   flex-shrink: 0;
+  display: block;
 }
 
 .brand-title {
   font-size: 1.4rem;
   font-weight: 800;
   letter-spacing: 1.4px;
-  background: linear-gradient(135deg, var(--neon-cyan), var(--neon-green));
+  background: linear-gradient(135deg, #ffffff 25%, #8ed8ff 100%);
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
@@ -157,32 +164,48 @@ body {
 .menu-card {
   width: 100%;
   max-width: 480px;
-  padding: 30px 24px;
+  padding: 28px 24px;
   background: var(--bg-card);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
-  border: 1px solid var(--border-cyan);
-  border-radius: 24px;
+  border: 1.5px solid var(--border-cyan);
+  border-radius: 26px;
   text-align: center;
-  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 16px 44px rgba(3, 14, 46, 0.55);
+}
+
+.menu-hero {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 14px;
+}
+
+.menu-hero-icon {
+  width: 76px;
+  height: 76px;
+  border-radius: 19px;
+  border: 2px solid rgba(255, 255, 255, 0.55);
+  box-shadow: 0 10px 26px rgba(21, 101, 245, 0.45), 0 4px 12px rgba(0, 0, 0, 0.35);
+  display: block;
 }
 
 .menu-title {
-  font-size: 1.75rem;
-  margin-bottom: 8px;
-  color: var(--neon-cyan);
+  font-size: 1.7rem;
+  font-weight: 800;
+  margin-bottom: 6px;
+  color: #ffffff;
 }
 
 .menu-subtitle {
   color: var(--text-muted);
-  font-size: 0.95rem;
-  margin-bottom: 24px;
+  font-size: 0.94rem;
+  margin-bottom: 22px;
 }
 
 .mode-buttons {
   display: flex;
   flex-direction: column;
-  gap: 13px;
+  gap: 12px;
 }
 
 /* Buttons */
@@ -191,12 +214,12 @@ body {
   min-block-size: 40px;
   min-inline-size: 40px;
   border-radius: 14px;
-  border: 1px solid var(--border-cyan);
-  background: rgba(255, 255, 255, 0.05);
+  border: 1.5px solid rgba(142, 216, 255, 0.34);
+  background: rgba(255, 255, 255, 0.08);
   color: var(--text-main);
   font-family: inherit;
   font-size: 1rem;
-  font-weight: 600;
+  font-weight: 700;
   cursor: pointer;
   touch-action: manipulation;
   transition: background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, transform 0.15s ease, scale 0.15s ease;
@@ -207,10 +230,10 @@ body {
 }
 
 .btn:hover:not(:disabled) {
-  background: rgba(0, 243, 255, 0.15);
-  border-color: var(--neon-cyan);
+  background: rgba(142, 216, 255, 0.2);
+  border-color: #8ed8ff;
   transform: translateY(-1px);
-  box-shadow: 0 6px 20px rgba(0, 243, 255, 0.25);
+  box-shadow: 0 6px 20px rgba(21, 101, 245, 0.32);
 }
 
 .btn:active:not(:disabled) {
@@ -219,31 +242,34 @@ body {
 }
 
 .btn-primary {
-  background: linear-gradient(135deg, rgba(0, 243, 255, 0.22), rgba(0, 255, 157, 0.22));
-  border-color: var(--neon-cyan);
+  background: linear-gradient(135deg, #1561e6 0%, #0c44c4 100%);
+  border-color: #8ed8ff;
+  color: #ffffff;
+  box-shadow: 0 6px 18px rgba(12, 68, 196, 0.48);
 }
 
 .btn-primary:hover:not(:disabled) {
-  background: linear-gradient(135deg, rgba(0, 243, 255, 0.38), rgba(0, 255, 157, 0.36));
-  box-shadow: 0 0 20px rgba(0, 243, 255, 0.45);
+  background: linear-gradient(135deg, #1f6ef2 0%, #1250db 100%);
+  border-color: #c2ebff;
+  box-shadow: 0 8px 24px rgba(21, 101, 245, 0.62);
 }
 
 .btn-qr-share {
-  background: linear-gradient(135deg, rgba(0, 255, 157, 0.16), rgba(0, 243, 255, 0.14));
-  border-color: rgba(0, 255, 157, 0.55);
-  color: #dcfff0;
+  background: linear-gradient(135deg, rgba(122, 210, 255, 0.2), rgba(21, 101, 245, 0.22));
+  border-color: rgba(142, 216, 255, 0.65);
+  color: #eff8ff;
 }
 
 .btn-qr-share:hover:not(:disabled) {
-  background: linear-gradient(135deg, rgba(0, 255, 157, 0.3), rgba(0, 243, 255, 0.26));
-  border-color: var(--neon-green);
-  box-shadow: 0 0 20px rgba(0, 255, 157, 0.35);
+  background: linear-gradient(135deg, rgba(122, 210, 255, 0.34), rgba(21, 101, 245, 0.34));
+  border-color: #b8e6ff;
+  box-shadow: 0 6px 22px rgba(122, 210, 255, 0.35);
 }
 
 .btn-subtle {
-  background: rgba(255, 255, 255, 0.03);
-  border-color: rgba(255, 255, 255, 0.15);
-  color: #d6e1ee;
+  background: rgba(255, 255, 255, 0.05);
+  border-color: rgba(255, 255, 255, 0.18);
+  color: #e4f0ff;
 }
 
 .btn-small {
@@ -267,7 +293,7 @@ body {
 }
 
 .btn:disabled {
-  opacity: 0.4;
+  opacity: 0.42;
   cursor: not-allowed;
   transform: none !important;
   scale: 1 !important;
@@ -275,8 +301,8 @@ body {
 }
 
 .btn.muted {
-  border-color: rgba(255, 77, 141, 0.5);
-  color: #ffb8d0;
+  border-color: rgba(255, 110, 96, 0.65);
+  color: #ffd0ca;
 }
 
 .glow-btn {
@@ -297,8 +323,8 @@ body {
   gap: 10px;
   padding: 10px 14px;
   margin-bottom: 14px;
-  background: rgba(0, 243, 255, 0.09);
-  border: 1px solid rgba(0, 243, 255, 0.4);
+  background: rgba(21, 101, 245, 0.22);
+  border: 1px solid rgba(142, 216, 255, 0.48);
   border-radius: 14px;
   font-size: 0.9rem;
   line-height: 1.35;
@@ -306,13 +332,13 @@ body {
 }
 
 .placement-guide.guide-ready {
-  background: rgba(0, 255, 157, 0.11);
-  border-color: rgba(0, 255, 157, 0.55);
+  background: rgba(56, 226, 160, 0.15);
+  border-color: rgba(56, 226, 160, 0.6);
 }
 
 .placement-guide.guide-error {
-  background: rgba(255, 0, 85, 0.16);
-  border-color: rgba(255, 0, 85, 0.7);
+  background: rgba(255, 75, 62, 0.2);
+  border-color: rgba(255, 75, 62, 0.74);
   animation: invalidShake 0.32s ease;
 }
 
@@ -322,21 +348,21 @@ body {
   justify-content: center;
   padding: 3px 9px;
   border-radius: 999px;
-  background: rgba(0, 243, 255, 0.2);
-  color: var(--neon-cyan);
+  background: rgba(142, 216, 255, 0.22);
+  color: #bceaff;
   font-weight: 800;
   font-size: 0.8rem;
   flex-shrink: 0;
 }
 
 .placement-guide.guide-ready .placement-progress {
-  background: rgba(0, 255, 157, 0.22);
-  color: var(--neon-green);
+  background: rgba(56, 226, 160, 0.24);
+  color: #82f5c7;
 }
 
 .placement-guide.guide-error .placement-progress {
-  background: rgba(255, 0, 85, 0.25);
-  color: #ff85ae;
+  background: rgba(255, 75, 62, 0.28);
+  color: #ffd4cf;
 }
 
 .placement-hint {
@@ -400,9 +426,9 @@ body {
   margin-top: 12px;
   padding: 10px 12px;
   border-radius: 12px;
-  background: rgba(255, 183, 0, 0.12);
-  border: 1px solid rgba(255, 183, 0, 0.45);
-  color: #ffe08a;
+  background: rgba(255, 209, 92, 0.14);
+  border: 1px solid rgba(255, 209, 92, 0.52);
+  color: #ffebb0;
   font-size: 0.84rem;
   line-height: 1.4;
   text-align: center;
@@ -454,15 +480,20 @@ body {
   text-align: center;
 }
 
-/* Grid Layout */
+/* Grid Layout (Icon-F Vivid Cobalt Sea Basin) */
 .grid-container {
   display: inline-block;
-  background: rgba(4, 9, 23, 0.88);
-  border: 2px solid var(--border-cyan);
-  border-radius: 14px;
+  background: linear-gradient(180deg, rgba(13, 56, 150, 0.94) 0%, rgba(7, 30, 86, 0.97) 100%);
+  border: 2px solid rgba(142, 216, 255, 0.46);
+  border-radius: 15px;
   padding: 6px;
   position: relative;
-  box-shadow: inset 0 0 20px rgba(0, 243, 255, 0.1);
+  box-shadow: inset 0 0 24px rgba(142, 216, 255, 0.14), 0 8px 20px rgba(3, 14, 46, 0.4);
+}
+
+.target-grid-box {
+  border-color: rgba(255, 110, 96, 0.55);
+  box-shadow: inset 0 0 24px rgba(255, 75, 62, 0.12), 0 8px 20px rgba(3, 14, 46, 0.4);
 }
 
 .placement-grid {
@@ -485,18 +516,22 @@ body {
 }
 
 .header-cell {
-  color: var(--neon-cyan);
-  opacity: 0.82;
+  color: #9be0ff;
+  opacity: 0.92;
 }
 
 .grid-cell {
-  border: 1px solid rgba(0, 243, 255, 0.15);
+  border: 1px solid rgba(142, 216, 255, 0.22);
   margin: 1px;
   border-radius: 6px;
   cursor: pointer;
   touch-action: manipulation;
   transition: background-color 0.14s ease, border-color 0.14s ease, transform 0.12s ease, box-shadow 0.14s ease;
-  background: rgba(255, 255, 255, 0.025);
+  background: rgba(21, 101, 245, 0.18);
+}
+
+.target-grid-box .grid-cell:not(.disabled-radar) {
+  cursor: crosshair;
 }
 
 .placement-grid .grid-cell {
@@ -504,8 +539,13 @@ body {
 }
 
 .grid-cell:hover:not(.disabled-radar) {
-  background: rgba(0, 243, 255, 0.15);
-  border-color: var(--neon-cyan);
+  background: rgba(142, 216, 255, 0.28);
+  border-color: #ffffff;
+}
+
+.target-grid-box .grid-cell:hover:not(.disabled-radar) {
+  background: rgba(255, 209, 92, 0.25);
+  border-color: var(--neon-amber);
 }
 
 .grid-cell.disabled-radar {
@@ -513,12 +553,12 @@ body {
   opacity: 0.78;
 }
 
-/* Streamlined Naval Hull Shapes with Per-Ship Color Accents */
+/* Streamlined Naval Hull Shapes with Crisp Icon-F Fleet Accents */
 .grid-cell.has-ship {
-  --ship-color: var(--neon-cyan);
-  background: linear-gradient(135deg, rgba(16, 42, 77, 0.94), color-mix(in srgb, var(--ship-color) 32%, rgba(8, 22, 46, 0.95)));
-  border: 1.5px solid var(--ship-color);
-  box-shadow: inset 0 0 8px color-mix(in srgb, var(--ship-color) 40%, transparent);
+  --ship-color: #eaf6ff;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--ship-color) 52%, #0c338a), color-mix(in srgb, var(--ship-color) 28%, #092569));
+  border: 1.8px solid var(--ship-color);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.32), inset 0 0 10px color-mix(in srgb, var(--ship-color) 32%, transparent);
 }
 
 .grid-cell.ship-bow-h { border-radius: 14px 3px 3px 14px; }
@@ -527,7 +567,7 @@ body {
 .grid-cell.ship-stern-v { border-radius: 3px 3px 14px 14px; }
 
 .grid-cell.ship-selected {
-  border-color: #ffffff !important;
+  border-color: #ffd15c !important;
   animation: selectedPulse 1.4s ease-in-out infinite;
   z-index: 2;
 }
@@ -544,56 +584,56 @@ body {
   font-size: 0.92rem;
   line-height: 1;
   pointer-events: none;
-  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.7));
+  filter: drop-shadow(0 1px 3px rgba(4, 15, 48, 0.75));
 }
 
 .grid-cell.preview-valid {
-  background: rgba(0, 255, 157, 0.42) !important;
-  border: 1.5px solid var(--neon-green) !important;
-  box-shadow: inset 0 0 10px rgba(0, 255, 157, 0.5);
+  background: rgba(56, 226, 160, 0.44) !important;
+  border: 1.8px solid var(--neon-green) !important;
+  box-shadow: inset 0 0 10px rgba(56, 226, 160, 0.5);
 }
 
 .grid-cell.preview-invalid {
-  background: rgba(255, 0, 85, 0.45) !important;
-  border: 1.5px solid var(--neon-red) !important;
-  box-shadow: inset 0 0 10px rgba(255, 0, 85, 0.55);
+  background: rgba(255, 75, 62, 0.48) !important;
+  border: 1.8px solid var(--neon-red) !important;
+  box-shadow: inset 0 0 10px rgba(255, 75, 62, 0.55);
 }
 
 .preview-x {
   font-size: 0.85rem;
   font-weight: 800;
-  color: #ffd0df;
+  color: #ffe3df;
   pointer-events: none;
 }
 
-/* Classic Red & White Peg Markers */
+/* Classic Red & White Peg Markers (Icon-F Coral-Gold & Naval White) */
 .peg {
-  width: 60%;
-  height: 60%;
+  width: 62%;
+  height: 62%;
   border-radius: 50%;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
+  box-shadow: 0 2px 8px rgba(4, 15, 48, 0.65);
   position: relative;
   animation: pegPopIn 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275);
 }
 
 /* Classic Red Peg (HIT) */
 .peg-red {
-  background: radial-gradient(circle at 35% 35%, #ff7777 0%, #ee0000 60%, #990000 100%);
-  border: 1px solid #ff9999;
-  box-shadow: 0 0 12px #ff2222, 0 3px 6px rgba(0, 0, 0, 0.8);
+  background: radial-gradient(circle at 32% 30%, #ffe07d 0%, #ff4b3e 45%, #b81d13 100%);
+  border: 1.5px solid #ffd15c;
+  box-shadow: 0 0 12px rgba(255, 75, 62, 0.85), 0 3px 6px rgba(0, 0, 0, 0.75);
 }
 
 /* Classic White Peg (MISS) */
 .peg-white {
-  background: radial-gradient(circle at 35% 35%, #ffffff 0%, #dddddd 60%, #aaaaaa 100%);
-  border: 1px solid #ffffff;
-  box-shadow: 0 0 8px rgba(255, 255, 255, 0.6), 0 3px 6px rgba(0, 0, 0, 0.8);
+  background: radial-gradient(circle at 35% 32%, #ffffff 0%, #e4f3ff 62%, #9bc8f0 100%);
+  border: 1.5px solid #ffffff;
+  box-shadow: 0 0 8px rgba(142, 216, 255, 0.65), 0 3px 6px rgba(0, 0, 0, 0.7);
 }
 
 .grid-cell.ship-sunk {
-  background: rgba(255, 0, 85, 0.52) !important;
-  border-color: var(--neon-red) !important;
-  box-shadow: inset 0 0 15px var(--neon-red);
+  background: rgba(255, 75, 62, 0.54) !important;
+  border-color: #ffd15c !important;
+  box-shadow: inset 0 0 16px rgba(255, 75, 62, 0.9);
 }
 
 /* Ship Dock Inventory */
@@ -607,7 +647,7 @@ body {
 .ship-card {
   width: 100%;
   padding: 10px 12px;
-  background: rgba(255, 255, 255, 0.04);
+  background: rgba(21, 101, 245, 0.14);
   border: 1.5px solid var(--ship-color, var(--border-cyan));
   border-radius: 13px;
   color: var(--text-main);
@@ -622,7 +662,7 @@ body {
 }
 
 .ship-card:hover {
-  background: rgba(0, 243, 255, 0.11);
+  background: rgba(142, 216, 255, 0.2);
   transform: translateY(-1px);
 }
 
@@ -631,14 +671,14 @@ body {
 }
 
 .ship-card.selected {
-  border-color: #ffffff !important;
-  box-shadow: 0 0 16px color-mix(in srgb, var(--ship-color, var(--neon-cyan)) 65%, transparent);
-  background: color-mix(in srgb, var(--ship-color, var(--neon-cyan)) 18%, rgba(14, 25, 52, 0.9));
+  border-color: #ffd15c !important;
+  box-shadow: 0 0 16px rgba(255, 209, 92, 0.45);
+  background: color-mix(in srgb, var(--ship-color, #8ed8ff) 24%, rgba(13, 50, 134, 0.95));
 }
 
 .ship-card.placed {
-  opacity: 0.72;
-  background: rgba(255, 255, 255, 0.025);
+  opacity: 0.78;
+  background: rgba(7, 29, 82, 0.55);
 }
 
 .ship-card.placed.selected {
@@ -675,20 +715,20 @@ body {
   font-weight: 700;
   padding: 2px 6px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.12);
   color: var(--text-muted);
   white-space: nowrap;
   flex-shrink: 0;
 }
 
 .ship-card.selected .ship-status {
-  background: rgba(0, 243, 255, 0.25);
-  color: #ffffff;
+  background: #ffd15c;
+  color: #071b4a;
 }
 
 .ship-card.placed:not(.selected) .ship-status {
-  background: rgba(0, 255, 157, 0.18);
-  color: var(--neon-green);
+  background: rgba(56, 226, 160, 0.22);
+  color: #79f5c2;
 }
 
 /* Miniature Visual Hull Blocks in Dock */
@@ -702,8 +742,8 @@ body {
   width: 16px;
   height: 11px;
   border-radius: 3px;
-  background: color-mix(in srgb, var(--ship-color, var(--neon-cyan)) 48%, rgba(255, 255, 255, 0.1));
-  border: 1px solid var(--ship-color, var(--neon-cyan));
+  background: color-mix(in srgb, var(--ship-color, #8ed8ff) 58%, rgba(255, 255, 255, 0.15));
+  border: 1px solid var(--ship-color, #8ed8ff);
 }
 
 .ship-block:first-child {
@@ -724,11 +764,11 @@ body {
 }
 
 .btn-rotate-toggle {
-  border-color: rgba(0, 243, 255, 0.65);
-  background: rgba(0, 243, 255, 0.12);
+  border-color: rgba(142, 216, 255, 0.72);
+  background: rgba(21, 101, 245, 0.28);
 }
 
-/* Battle Boards Layout */
+/* Battle Boards Layout (Distinct Attack vs Defense Hierarchy) */
 .battle-layout {
   display: flex;
   flex-wrap: wrap;
@@ -737,8 +777,47 @@ body {
   width: 100%;
 }
 
+.panel-heading-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.panel-heading-row .panel-title {
+  margin-bottom: 0;
+}
+
+.panel-role-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+}
+
+.role-attack {
+  background: #c92a22;
+  color: #ffffff;
+  border: 1px solid #ffd15c;
+}
+
+.role-defense {
+  background: #8ed8ff;
+  color: #071b4a;
+}
+
 .radar-panel {
-  border-color: var(--neon-cyan);
+  border-color: rgba(255, 110, 96, 0.65);
+  box-shadow: 0 12px 32px rgba(255, 75, 62, 0.14);
+}
+
+.fleet-panel {
+  border-color: rgba(142, 216, 255, 0.5);
 }
 
 .fleet-status-wrap {
@@ -749,21 +828,22 @@ body {
 /* Turn Banner */
 .turn-banner {
   margin-bottom: 16px;
-  padding: 10px 20px;
+  padding: 10px 22px;
   background: var(--bg-card);
-  border: 1px solid var(--border-cyan);
+  border: 1.5px solid var(--border-cyan);
   border-radius: 30px;
   font-size: 1.05rem;
   font-weight: 700;
   text-align: center;
+  box-shadow: 0 8px 24px rgba(4, 15, 48, 0.4);
 }
 
 .p1-turn {
-  color: var(--neon-cyan);
+  color: #ffd15c;
 }
 
 .p2-turn {
-  color: var(--neon-green);
+  color: #8ed8ff;
 }
 
 /* Fleet Status Lists */
@@ -783,16 +863,16 @@ body {
 
 .status-item {
   padding: 6px 12px;
-  background: rgba(255, 255, 255, 0.03);
+  background: rgba(255, 255, 255, 0.06);
   border-left: 4px solid var(--border-cyan);
-  border-radius: 6px;
+  border-radius: 7px;
   font-size: 0.85rem;
   display: flex;
   justify-content: space-between;
 }
 
 .status-item.sunk {
-  opacity: 0.55;
+  opacity: 0.62;
   text-decoration: line-through;
   border-left-color: var(--neon-red) !important;
 }
@@ -821,7 +901,7 @@ dialog:modal {
 }
 
 dialog.app-dialog::backdrop {
-  background: rgba(3, 7, 18, 0.88);
+  background: rgba(4, 15, 48, 0.86);
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
   overflow: hidden;
@@ -829,21 +909,21 @@ dialog.app-dialog::backdrop {
 }
 
 dialog.privacy-dialog::backdrop {
-  background: rgba(3, 7, 18, 0.98);
+  background: rgba(4, 15, 48, 0.98);
   backdrop-filter: blur(28px);
   -webkit-backdrop-filter: blur(28px);
 }
 
 .overlay-card {
-  background: rgba(11, 21, 46, 0.96);
-  border: 2px solid var(--neon-cyan);
+  background: rgba(9, 34, 94, 0.97);
+  border: 2px solid #7ad2ff;
   border-radius: 26px;
   padding: 28px 24px;
   width: min(440px, calc(100vw - 28px));
   max-height: calc(100dvh - 32px);
   overflow-y: auto;
   text-align: center;
-  box-shadow: 0 0 50px rgba(0, 243, 255, 0.28);
+  box-shadow: 0 0 50px rgba(21, 101, 245, 0.35);
 }
 
 .answer-card {
@@ -862,13 +942,13 @@ dialog.privacy-dialog::backdrop {
 }
 
 .modal-badge {
-  background: linear-gradient(135deg, var(--neon-green), var(--neon-cyan));
-  color: #04101f;
+  background: linear-gradient(135deg, #ffd15c, #8ed8ff);
+  color: #061845;
   font-size: 0.72rem;
   font-weight: 800;
   padding: 4px 11px;
   border-radius: 999px;
-  letter-spacing: 1px;
+  letter-spacing: 0.6px;
   display: inline-block;
   margin-bottom: 10px;
 }
@@ -895,10 +975,147 @@ dialog.privacy-dialog::backdrop {
   width: 100%;
 }
 
+/* Header Pause Button (Calm Secondary Style) */
+.btn-pause {
+  background: rgba(142, 216, 255, 0.1);
+  border-color: rgba(142, 216, 255, 0.34);
+  color: #eef6ff;
+}
+
+.btn-pause:hover:not(:disabled) {
+  background: rgba(21, 101, 245, 0.32);
+  border-color: #8ed8ff;
+}
+
+/* Main Menu Auto-Save Resume Banner */
+.resume-box {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  margin-bottom: 16px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid rgba(142, 216, 255, 0.24);
+}
+
+.btn-resume {
+  flex: 1;
+  flex-direction: column;
+  gap: 3px;
+  padding: 13px 16px;
+  background: linear-gradient(135deg, rgba(255, 209, 92, 0.22), rgba(21, 101, 245, 0.36));
+  border-color: rgba(255, 209, 92, 0.85);
+  box-shadow: 0 0 18px rgba(255, 209, 92, 0.2);
+}
+
+.btn-resume:hover:not(:disabled) {
+  background: linear-gradient(135deg, rgba(255, 209, 92, 0.32), rgba(21, 101, 245, 0.48));
+  border-color: var(--neon-amber);
+  box-shadow: 0 0 24px rgba(255, 209, 92, 0.36);
+}
+
+.resume-main {
+  font-size: 1rem;
+  font-weight: 800;
+  color: #fff7dc;
+}
+
+.resume-meta {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #e2f1ff;
+}
+
+.btn-discard-save {
+  flex: 0 0 auto;
+  padding: 0 12px;
+  border-color: rgba(142, 216, 255, 0.26);
+  color: var(--text-muted);
+}
+
+.btn-discard-save:hover:not(:disabled) {
+  background: rgba(255, 75, 62, 0.22);
+  border-color: rgba(255, 75, 62, 0.7);
+  color: #ffd4cf;
+  box-shadow: none;
+}
+
+/* Pause & Safe Exit Dialog */
+.pause-card {
+  border-color: #8ed8ff;
+}
+
+.pause-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.pause-quick-row {
+  display: flex;
+  gap: 8px;
+}
+
+.pause-quick-row .btn {
+  flex: 1;
+}
+
+.pause-danger-zone {
+  margin-top: 6px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(142, 216, 255, 0.2);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Reserve vertical space via visibility so arming confirm never shifts buttons under the pointer */
+.pause-exit-warning {
+  min-height: 2.7em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.82rem;
+  line-height: 1.38;
+  color: #ffd4cf;
+  visibility: hidden;
+  padding: 0 4px;
+}
+
+.pause-exit-warning.visible {
+  visibility: visible;
+}
+
+.btn-danger-outline {
+  background: rgba(255, 75, 62, 0.14);
+  border-color: rgba(255, 110, 96, 0.56);
+  color: #ffd4cf;
+}
+
+.btn-danger-outline:hover:not(:disabled) {
+  background: rgba(255, 75, 62, 0.24);
+  border-color: var(--neon-red);
+  box-shadow: 0 0 16px rgba(255, 75, 62, 0.32);
+}
+
+.btn-danger-armed {
+  background: linear-gradient(135deg, #c92a22, #e03a2f) !important;
+  border-color: #ffd15c !important;
+  color: #ffffff !important;
+  box-shadow: 0 0 20px rgba(255, 75, 62, 0.48);
+}
+
+/* 2-Tap Reset Arming State */
+.btn-reset-armed {
+  background: rgba(255, 209, 92, 0.24) !important;
+  border-color: var(--neon-amber) !important;
+  color: #fff6d6 !important;
+  box-shadow: 0 0 14px rgba(255, 209, 92, 0.36);
+}
+
 /* QR Code Share Modal Styling */
 .qr-card {
-  border-color: var(--neon-green);
-  box-shadow: 0 0 46px rgba(0, 255, 157, 0.24);
+  border-color: #8ed8ff;
+  box-shadow: 0 0 46px rgba(21, 101, 245, 0.34);
 }
 
 .qr-frame-wrap {
@@ -916,7 +1133,7 @@ dialog.privacy-dialog::backdrop {
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 10px 28px rgba(4, 15, 48, 0.5);
 }
 
 .qr-svg {
@@ -926,8 +1143,8 @@ dialog.privacy-dialog::backdrop {
 }
 
 .qr-url-box {
-  background: rgba(0, 0, 0, 0.45);
-  border: 1px solid rgba(0, 243, 255, 0.3);
+  background: rgba(5, 19, 58, 0.72);
+  border: 1px solid rgba(142, 216, 255, 0.36);
   border-radius: 10px;
   padding: 9px 12px;
   margin-bottom: 10px;
@@ -936,7 +1153,7 @@ dialog.privacy-dialog::backdrop {
 
 .qr-url-box code {
   font-size: 0.84rem;
-  color: var(--neon-cyan);
+  color: #bceaff;
   word-break: break-all;
 }
 
@@ -970,15 +1187,15 @@ dialog.privacy-dialog::backdrop {
   transform: translateX(-50%);
   padding: 4px 10px;
   border-radius: 999px;
-  background: #07192f;
+  background: #061845;
   border: 1px solid var(--neon-green);
-  color: var(--neon-green);
+  color: #82f5c7;
   font-size: 0.74rem;
   font-weight: 700;
   white-space: nowrap;
   pointer-events: none;
   z-index: 20;
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.75);
+  box-shadow: 0 6px 16px rgba(3, 12, 38, 0.8);
   opacity: 0;
   transition: opacity 0.18s ease;
 }
@@ -990,7 +1207,7 @@ dialog.privacy-dialog::backdrop {
 
 .copy-control:has([data-failed]) .copy-tip {
   border-color: var(--neon-red);
-  color: #ff8cb0;
+  color: #ffd4cf;
 }
 
 /* Remote P2P Modal */
@@ -1015,7 +1232,7 @@ dialog.privacy-dialog::backdrop {
   padding: 12px;
   border-radius: 10px;
   border: 1px solid var(--border-cyan);
-  background: rgba(0, 0, 0, 0.5);
+  background: rgba(5, 19, 58, 0.72);
   color: #ffffff;
   text-align: center;
   text-transform: uppercase;
@@ -1030,23 +1247,23 @@ dialog.privacy-dialog::backdrop {
 }
 
 .remote-error {
-  color: #ff8cb0;
+  color: #ffd4cf;
   font-size: 0.86rem;
   padding: 10px 12px;
   border-radius: 10px;
-  background: rgba(255, 0, 85, 0.14);
-  border: 1px solid rgba(255, 0, 85, 0.45);
+  background: rgba(255, 75, 62, 0.2);
+  border: 1px solid rgba(255, 75, 62, 0.56);
 }
 
 .remote-connecting {
-  color: var(--neon-cyan);
+  color: #bceaff;
   font-size: 0.9rem;
   padding: 10px;
 }
 
 .code-box {
-  background: rgba(0, 0, 0, 0.45);
-  border: 1px solid var(--neon-cyan);
+  background: rgba(5, 19, 58, 0.72);
+  border: 1px solid #8ed8ff;
   border-radius: 14px;
   padding: 14px;
   margin-top: 8px;
@@ -1066,7 +1283,7 @@ dialog.privacy-dialog::backdrop {
 
 .code-text {
   font-size: 1.85rem;
-  color: var(--neon-green);
+  color: #ffd15c;
   letter-spacing: 4px;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
 }
@@ -1104,8 +1321,8 @@ dialog.privacy-dialog::backdrop {
 }
 
 .answer-tabs .btn.active-tab {
-  border-color: var(--neon-cyan);
-  background: rgba(0, 243, 255, 0.25);
+  border-color: #8ed8ff;
+  background: rgba(21, 101, 245, 0.42);
   color: #ffffff;
 }
 
@@ -1130,8 +1347,8 @@ dialog.privacy-dialog::backdrop {
 }
 
 .tutorial-badge {
-  background: linear-gradient(135deg, var(--neon-cyan), var(--neon-green));
-  color: #000;
+  background: linear-gradient(135deg, #ffd15c, #8ed8ff);
+  color: #061845;
   font-size: 0.72rem;
   font-weight: 800;
   padding: 4px 10px;
@@ -1142,7 +1359,7 @@ dialog.privacy-dialog::backdrop {
 }
 
 .tutorial-card {
-  background: rgba(0, 0, 0, 0.4);
+  background: rgba(5, 19, 58, 0.72);
   border: 1px solid var(--border-cyan);
   border-radius: 18px;
   padding: 20px 18px;
@@ -1161,7 +1378,7 @@ dialog.privacy-dialog::backdrop {
 
 .tut-slide-title {
   font-size: 1.18rem;
-  color: var(--neon-cyan);
+  color: #8ed8ff;
   margin-bottom: 10px;
   font-weight: 700;
 }
@@ -1169,7 +1386,7 @@ dialog.privacy-dialog::backdrop {
 .tut-slide-desc {
   font-size: 0.92rem;
   line-height: 1.6;
-  color: #d0d7de;
+  color: #dbeaff;
 }
 
 .tutorial-nav {
@@ -1189,14 +1406,14 @@ dialog.privacy-dialog::backdrop {
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.2);
+  background: rgba(142, 216, 255, 0.26);
   transition: all 0.2s ease;
 }
 
 .dot.active {
-  background: var(--neon-cyan);
+  background: #ffd15c;
   transform: scale(1.3);
-  box-shadow: 0 0 8px var(--neon-cyan);
+  box-shadow: 0 0 8px rgba(255, 209, 92, 0.75);
 }
 
 /* Responsive adjustments (Mobile-First Zero-Overflow) */
@@ -1212,24 +1429,27 @@ dialog.privacy-dialog::backdrop {
   }
 
   .app-header {
-    padding: 7px 10px;
+    padding: 6px 9px;
     margin-bottom: 8px;
     flex-wrap: nowrap;
-    gap: 8px;
+    gap: 6px;
   }
 
   .brand {
-    gap: 4px;
+    gap: 5px;
     overflow: hidden;
+    flex-shrink: 1;
   }
 
-  .brand-icon {
-    font-size: 1.1rem;
+  .brand-logo {
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
   }
 
   .brand-title {
-    font-size: 0.9rem;
-    letter-spacing: 0.4px;
+    font-size: 0.82rem;
+    letter-spacing: 0.2px;
   }
 
   .header-actions {
@@ -1237,16 +1457,22 @@ dialog.privacy-dialog::backdrop {
   }
 
   .header-actions .btn-small {
-    padding: 5px 7px;
+    padding: 5px 6px;
     min-block-size: 32px;
     min-inline-size: 0;
-    font-size: 0.69rem;
-    gap: 3px;
+    font-size: 0.67rem;
+    gap: 2px;
     white-space: nowrap;
   }
 
   .menu-card {
-    padding: 24px 16px;
+    padding: 22px 16px;
+  }
+
+  .menu-hero-icon {
+    width: 64px;
+    height: 64px;
+    border-radius: 16px;
   }
 
   .panel {

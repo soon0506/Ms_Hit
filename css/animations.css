@@ -30,11 +30,11 @@
 @keyframes fireFlicker {
   0%, 100% {
     transform: scale(1);
-    filter: drop-shadow(0 0 5px #ff3300);
+    filter: drop-shadow(0 0 5px #ff4b3e);
   }
   50% {
     transform: scale(1.15);
-    filter: drop-shadow(0 0 15px #ffb700);
+    filter: drop-shadow(0 0 15px #ffd15c);
   }
 }
 
@@ -62,13 +62,13 @@
   }
 }
 
-/* Glowing Neon Button Pulsing */
+/* Glowing Cobalt-Sky Button Pulsing */
 @keyframes neonGlow {
   0%, 100% {
-    box-shadow: 0 0 12px rgba(0, 243, 255, 0.4), 0 0 25px rgba(0, 243, 255, 0.2);
+    box-shadow: 0 0 14px rgba(142, 216, 255, 0.42), 0 0 26px rgba(21, 101, 245, 0.3);
   }
   50% {
-    box-shadow: 0 0 20px rgba(0, 243, 255, 0.8), 0 0 40px rgba(0, 243, 255, 0.5);
+    box-shadow: 0 0 22px rgba(255, 209, 92, 0.58), 0 0 38px rgba(21, 101, 245, 0.52);
   }
 }
 

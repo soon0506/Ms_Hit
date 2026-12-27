@@ -158,4 +158,38 @@ export class TacticalAI {
     }
     return out;
   }
+
+  serialize() {
+    return {
+      difficulty: this.difficulty,
+      activeHits: this.activeHits.map(({ r, c }) => ({ r, c })),
+      targetQueue: this.targetQueue.map(({ r, c }) => ({ r, c }))
+    };
+  }
+
+  deserialize(data, opponentBoard = null) {
+    this.reset();
+    if (!data || typeof data !== 'object') return;
+    if (typeof data.difficulty === 'string') {
+      this.difficulty = data.difficulty;
+    }
+    const isValidCoord = (p) =>
+      p &&
+      Number.isInteger(p.r) &&
+      Number.isInteger(p.c) &&
+      p.r >= 0 &&
+      p.r < GRID_SIZE &&
+      p.c >= 0 &&
+      p.c < GRID_SIZE;
+
+    if (Array.isArray(data.activeHits)) {
+      this.activeHits = data.activeHits.filter(isValidCoord).map(({ r, c }) => ({ r, c }));
+    }
+    if (Array.isArray(data.targetQueue)) {
+      this.targetQueue = data.targetQueue.filter(isValidCoord).map(({ r, c }) => ({ r, c }));
+    }
+    if (this.activeHits.length > 0 && this.targetQueue.length === 0) {
+      this.rebuildTargetQueue(opponentBoard);
+    }
+  }
 }

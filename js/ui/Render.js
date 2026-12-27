@@ -496,6 +496,7 @@ export class UIRenderer {
     btn.addEventListener('click', () => {
       dialog.removeEventListener('cancel', preventCancel);
       if (dialog.open) dialog.close();
+      dialog.innerHTML = '';
       if (onReady) onReady();
     });
 
@@ -506,8 +507,9 @@ export class UIRenderer {
 
   hidePrivacyOverlay() {
     const dialog = this.privacyOverlayEl;
-    if (dialog && dialog.open) {
-      dialog.close();
+    if (dialog) {
+      if (dialog.open) dialog.close();
+      dialog.innerHTML = '';
     }
   }
 }

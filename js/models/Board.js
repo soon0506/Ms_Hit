@@ -287,6 +287,50 @@ export class Board {
     }
   }
 
+  /**
+   * Serializes complete board state (ship placements + received shots) for local persistence.
+   */
+  serialize() {
+    return {
+      ships: this.exportFleetLayout(),
+      shots: Array.from(this.shotsReceived)
+    };
+  }
+
+  /**
+   * Restores a serialized board state with full coordinate validation and invariant integrity.
+   */
+  deserialize(data) {
+    if (!data || typeof data !== 'object') return false;
+    this.reset();
+
+    if (Array.isArray(data.ships)) {
+      for (const item of data.ships) {
+        const ship = this.getShipById(item.id);
+        if (!ship || !Array.isArray(item.cells) || item.cells.length !== ship.size) continue;
+        const horizontal = Boolean(item.horizontal);
+        const sorted = [...item.cells].sort((a, b) => (horizontal ? a.c - b.c : a.r - b.r));
+        const origin = sorted[0];
+        if (!origin || !Number.isInteger(origin.r) || !Number.isInteger(origin.c)) continue;
+        this.placeShip(ship, origin.r, origin.c, horizontal);
+      }
+    }
+
+    if (Array.isArray(data.shots)) {
+      for (const key of data.shots) {
+        if (typeof key !== 'string') continue;
+        const [rStr, cStr] = key.split(',');
+        const r = Number(rStr);
+        const c = Number(cStr);
+        if (Number.isInteger(r) && Number.isInteger(c)) {
+          this.receiveAttack(r, c);
+        }
+      }
+    }
+
+    return true;
+  }
+
   allShipsSunk() {
     return this.ships.every(s => s.isSunk());
   }
