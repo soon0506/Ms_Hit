@@ -16,6 +16,30 @@ export const GAME_MODES = {
   REMOTE_P2P: 'remote_p2p'        // 2-Device Room Code Multiplayer
 };
 
+export const AI_DIFFICULTIES = {
+  EASY: 'easy',
+  NORMAL: 'normal',
+  HARD: 'hard'
+};
+
+export const AI_DIFFICULTY_META = {
+  easy: {
+    id: 'easy',
+    label: '쉬움',
+    desc: '무작위 탐색 위주의 가벼운 대전'
+  },
+  normal: {
+    id: 'normal',
+    label: '보통',
+    desc: '패턴 탐색과 직선 추격을 쓰는 기본 AI'
+  },
+  hard: {
+    id: 'hard',
+    label: '어려움',
+    desc: '남은 함선 확률 밀도를 계산하는 정밀 AI'
+  }
+};
+
 export const CELL_STATES = {
   EMPTY: 0,
   SHIP: 1,

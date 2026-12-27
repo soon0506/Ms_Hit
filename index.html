@@ -250,6 +250,73 @@
     </div>
   </dialog>
 
+  <!-- AI Difficulty Select Modal -->
+  <dialog id="modal-ai-difficulty" class="app-dialog" closedby="any" aria-labelledby="ai-diff-title">
+    <div class="overlay-card difficulty-card-modal">
+      <p class="modal-eyebrow">싱글 플레이</p>
+      <h1 id="ai-diff-title" class="dialog-heading">AI 난이도 선택</h1>
+      <p class="sub-text">난이도를 고르면 바로 함대 배치로 넘어갑니다.</p>
+
+      <div class="difficulty-list">
+        <button id="btn-ai-easy" type="button" class="mode-card difficulty-card" data-difficulty="easy">
+          <span class="mode-icon-tile tile-mint" aria-hidden="true">
+            <svg class="ui-icon diff-bars" viewBox="0 0 24 24">
+              <rect x="4" y="14" width="3.5" height="6" rx="1" fill="currentColor" stroke="none"/>
+              <rect x="10.25" y="9.5" width="3.5" height="10.5" rx="1" fill="currentColor" stroke="none" class="diff-bar-dim"/>
+              <rect x="16.5" y="5" width="3.5" height="15" rx="1" fill="currentColor" stroke="none" class="diff-bar-dim"/>
+            </svg>
+          </span>
+          <span class="mode-copy">
+            <span class="mode-name-row">
+              <span class="mode-name">쉬움</span>
+              <span class="diff-recent-tag hidden">최근 선택</span>
+            </span>
+            <span class="mode-desc">무작위 탐색 위주의 가벼운 대전</span>
+          </span>
+          <svg class="mode-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+        </button>
+
+        <button id="btn-ai-normal" type="button" class="mode-card difficulty-card" data-difficulty="normal">
+          <span class="mode-icon-tile tile-sky" aria-hidden="true">
+            <svg class="ui-icon diff-bars" viewBox="0 0 24 24">
+              <rect x="4" y="14" width="3.5" height="6" rx="1" fill="currentColor" stroke="none"/>
+              <rect x="10.25" y="9.5" width="3.5" height="10.5" rx="1" fill="currentColor" stroke="none"/>
+              <rect x="16.5" y="5" width="3.5" height="15" rx="1" fill="currentColor" stroke="none" class="diff-bar-dim"/>
+            </svg>
+          </span>
+          <span class="mode-copy">
+            <span class="mode-name-row">
+              <span class="mode-name">보통</span>
+              <span class="diff-recent-tag hidden">최근 선택</span>
+            </span>
+            <span class="mode-desc">패턴 탐색과 직선 추격을 쓰는 기본 AI</span>
+          </span>
+          <svg class="mode-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+        </button>
+
+        <button id="btn-ai-hard" type="button" class="mode-card difficulty-card" data-difficulty="hard">
+          <span class="mode-icon-tile tile-coral" aria-hidden="true">
+            <svg class="ui-icon diff-bars" viewBox="0 0 24 24">
+              <rect x="4" y="14" width="3.5" height="6" rx="1" fill="currentColor" stroke="none"/>
+              <rect x="10.25" y="9.5" width="3.5" height="10.5" rx="1" fill="currentColor" stroke="none"/>
+              <rect x="16.5" y="5" width="3.5" height="15" rx="1" fill="currentColor" stroke="none"/>
+            </svg>
+          </span>
+          <span class="mode-copy">
+            <span class="mode-name-row">
+              <span class="mode-name">어려움</span>
+              <span class="diff-recent-tag hidden">최근 선택</span>
+            </span>
+            <span class="mode-desc">남은 함선 확률 밀도를 계산하는 정밀 AI</span>
+          </span>
+          <svg class="mode-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+        </button>
+      </div>
+
+      <button id="btn-close-ai-diff" type="button" class="btn btn-ghost btn-small modal-close-full">닫기</button>
+    </div>
+  </dialog>
+
   <!-- Main Screen QR Share Modal -->
   <dialog id="modal-qr" class="app-dialog" closedby="any" aria-labelledby="qr-dialog-title">
     <div class="overlay-card qr-card">

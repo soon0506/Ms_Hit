@@ -1500,6 +1500,62 @@ dialog.privacy-dialog[open]::backdrop {
   color: #fff6d6 !important;
 }
 
+/* AI Difficulty Selector Modal */
+.difficulty-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.difficulty-card {
+  min-block-size: 64px;
+}
+
+.difficulty-card.difficulty-selected {
+  border-color: rgba(135, 208, 255, 0.52);
+  background: color-mix(in oklab, var(--cobalt) 24%, var(--surface-2));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 6px 18px rgba(4, 16, 48, 0.42);
+}
+
+.difficulty-card.difficulty-selected:hover {
+  border-color: rgba(176, 224, 255, 0.72);
+  background: color-mix(in oklab, var(--cobalt) 32%, var(--surface-2));
+}
+
+.mode-name-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.diff-recent-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  background: rgba(135, 208, 255, 0.16);
+  border: 1px solid rgba(135, 208, 255, 0.34);
+  color: #cceaff;
+}
+
+.tile-mint {
+  background: rgba(56, 217, 154, 0.15);
+  color: #79eebc;
+}
+
+.tile-coral {
+  background: rgba(232, 72, 60, 0.17);
+  color: #ff9c94;
+}
+
+.diff-bar-dim {
+  opacity: 0.28;
+}
+
 /* QR Code Share Modal */
 .qr-frame-wrap {
   display: flex;

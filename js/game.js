@@ -1,8 +1,8 @@
 // Battleship Main Game Engine & Controller
 
-import { GAME_MODES, GRID_SIZE, PRODUCTION_URL } from './config.js';
+import { GAME_MODES, AI_DIFFICULTIES, AI_DIFFICULTY_META, GRID_SIZE, PRODUCTION_URL } from './config.js';
 import { Board } from './models/Board.js';
-import { TacticalAI } from './ai/TacticalAI.js';
+import { TacticalAI, normalizeDifficulty } from './ai/TacticalAI.js';
 import { PeerNet, extractRoomCode } from './network/PeerNet.js';
 import { UIRenderer } from './ui/Render.js';
 import { FXEngine } from './ui/FX.js';
@@ -111,6 +111,7 @@ async function copyTargetText(button, target) {
 }
 
 const SAVE_STORAGE_KEY = 'mshit_saved_game_v1';
+const AI_DIFFICULTY_STORAGE_KEY = 'mshit_ai_difficulty_v1';
 
 class GameController {
   constructor() {
@@ -155,7 +156,8 @@ class GameController {
     this.sessionToken = 0;
     this.pendingTimers = new Set();
 
-    this.ai = new TacticalAI('smart');
+    this.aiDifficulty = this.loadSavedAIDifficulty();
+    this.ai = new TacticalAI(this.aiDifficulty);
     this.net = null;
     this.qrScanner = null;
     this.matchRound = 1;
@@ -268,6 +270,7 @@ class GameController {
     this.stopQRScanner();
     [
       'modal-pause',
+      'modal-ai-difficulty',
       'modal-qr',
       'modal-qr-scanner',
       'modal-remote',
@@ -278,6 +281,54 @@ class GameController {
     this.ui.hidePrivacyOverlay();
     this.isPaused = false;
     this.reopenPauseAfterTutorial = false;
+  }
+
+  loadSavedAIDifficulty() {
+    try {
+      const saved = window.localStorage.getItem(AI_DIFFICULTY_STORAGE_KEY);
+      if (saved) return normalizeDifficulty(saved);
+    } catch {
+      // Ignore storage restrictions
+    }
+    return AI_DIFFICULTIES.NORMAL;
+  }
+
+  saveAIDifficulty(difficulty) {
+    try {
+      window.localStorage.setItem(AI_DIFFICULTY_STORAGE_KEY, normalizeDifficulty(difficulty));
+    } catch {
+      // Ignore storage restrictions
+    }
+  }
+
+  getAIDifficultyLabel(difficulty = this.aiDifficulty) {
+    const key = normalizeDifficulty(difficulty);
+    return AI_DIFFICULTY_META[key]?.label || AI_DIFFICULTY_META.normal.label;
+  }
+
+  showAIDifficultyModal() {
+    const current = normalizeDifficulty(this.aiDifficulty);
+    let selectedBtn = null;
+    document.querySelectorAll('#modal-ai-difficulty .difficulty-card').forEach((btn) => {
+      const isSelected = btn.dataset.difficulty === current;
+      btn.classList.toggle('difficulty-selected', isSelected);
+      btn.setAttribute('aria-pressed', String(isSelected));
+      const tag = btn.querySelector('.diff-recent-tag');
+      if (tag) tag.classList.toggle('hidden', !isSelected);
+      if (isSelected) selectedBtn = btn;
+    });
+    this.openDialog('modal-ai-difficulty');
+    if (selectedBtn && typeof selectedBtn.focus === 'function') {
+      selectedBtn.focus({ preventScroll: true });
+    }
+  }
+
+  selectAIDifficultyAndStart(difficulty) {
+    this.aiDifficulty = normalizeDifficulty(difficulty);
+    this.saveAIDifficulty(this.aiDifficulty);
+    this.ai.setDifficulty(this.aiDifficulty);
+    this.closeDialog('modal-ai-difficulty');
+    this.startMode(GAME_MODES.VS_AI);
   }
 
   // Lifecycle guards: auto-save on background/hide & warn before closing mid-game
@@ -338,6 +389,7 @@ class GameController {
         mode: this.mode,
         phase: this.currentPhase,
         activePlayerIndex: effectiveActiveIndex,
+        aiDifficulty: this.mode === GAME_MODES.VS_AI ? this.aiDifficulty : null,
         player1Board: this.player1Board.serialize(),
         player2Board: this.player2Board.serialize(),
         ai: this.mode === GAME_MODES.VS_AI ? this.ai.serialize() : null
@@ -374,7 +426,10 @@ class GameController {
   }
 
   formatSavedMeta(snapshot) {
-    const modeLabel = snapshot.mode === GAME_MODES.VS_AI ? 'AI 대결' : '둘이서 한 폰으로';
+    const modeLabel =
+      snapshot.mode === GAME_MODES.VS_AI
+        ? `AI 대결 · ${this.getAIDifficultyLabel(snapshot.aiDifficulty || snapshot.ai?.difficulty)}`
+        : '둘이서 한 폰으로';
     if (snapshot.phase === 'PLACEMENT') {
       if (snapshot.mode === GAME_MODES.PASS_AND_PLAY && snapshot.activePlayerIndex === 1) {
         const count = Array.isArray(snapshot.player2Board?.ships) ? snapshot.player2Board.ships.length : 0;
@@ -439,10 +494,16 @@ class GameController {
     }
 
     if (this.mode === GAME_MODES.VS_AI) {
+      const restoredDiff = normalizeDifficulty(
+        snapshot.aiDifficulty || snapshot.ai?.difficulty || this.aiDifficulty
+      );
+      this.aiDifficulty = restoredDiff;
+      this.ai.setDifficulty(restoredDiff);
       if (!this.player2Board.allShipsPlaced()) {
         this.player2Board.autoPlaceAllShips();
       }
       this.ai.deserialize(snapshot.ai, this.player1Board);
+      this.ai.setDifficulty(restoredDiff);
     } else {
       this.ai.reset();
     }
@@ -555,7 +616,7 @@ class GameController {
       if (this.mode === GAME_MODES.REMOTE_P2P) {
         badge.textContent = '실시간 대전 · 연결 유지 중';
       } else if (this.mode === GAME_MODES.VS_AI) {
-        badge.textContent = 'AI 대결 · 자동 저장됨';
+        badge.textContent = `AI 대결 · ${this.getAIDifficultyLabel()} · 자동 저장됨`;
       } else {
         badge.textContent = '둘이서 한 폰으로 · 자동 저장됨';
       }
@@ -668,11 +729,23 @@ class GameController {
     });
 
     document.getElementById('btn-mode-ai').addEventListener('click', () => {
-      this.startMode(GAME_MODES.VS_AI);
+      this.showAIDifficultyModal();
     });
 
     document.getElementById('btn-mode-remote').addEventListener('click', () => {
       this.showRemoteModal();
+    });
+
+    // AI Difficulty Modal Buttons
+    document.querySelectorAll('#modal-ai-difficulty .difficulty-card').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const diff = btn.dataset.difficulty;
+        this.selectAIDifficultyAndStart(diff);
+      });
+    });
+
+    document.getElementById('btn-close-ai-diff')?.addEventListener('click', () => {
+      this.closeDialog('modal-ai-difficulty');
     });
 
     // Main Screen QR Share & In-App QR Scanner Buttons
@@ -1246,6 +1319,9 @@ class GameController {
     this.mode = mode;
     this.player1Board.reset();
     this.player2Board.reset();
+    if (this.mode === GAME_MODES.VS_AI) {
+      this.ai.setDifficulty(this.aiDifficulty);
+    }
     this.ai.reset();
 
     this.activePlayerIndex = 0;
@@ -1804,10 +1880,13 @@ class GameController {
     const board = this.getActivePlacementBoard();
     const titleEl = document.getElementById('placement-title');
     if (titleEl) {
-      titleEl.textContent =
-        this.mode === GAME_MODES.PASS_AND_PLAY
-          ? `${this.getActivePlayerName()} · 함대 배치`
-          : '함대 배치';
+      if (this.mode === GAME_MODES.PASS_AND_PLAY) {
+        titleEl.textContent = `${this.getActivePlayerName()} · 함대 배치`;
+      } else if (this.mode === GAME_MODES.VS_AI) {
+        titleEl.textContent = `AI ${this.getAIDifficultyLabel()} · 함대 배치`;
+      } else {
+        titleEl.textContent = '함대 배치';
+      }
     }
 
     const rotateBtn = document.getElementById('btn-rotate');
@@ -2144,7 +2223,11 @@ class GameController {
     this.ui.renderTargetBoard(oppBoard, canShootNow);
 
     this.ui.renderFleetStatus('my-fleet-status', myBoard, '내 함대');
-    this.ui.renderFleetStatus('opp-fleet-status', oppBoard, '적 함대');
+    const oppTitle =
+      this.mode === GAME_MODES.VS_AI
+        ? `적 함대 · ${this.getAIDifficultyLabel()}`
+        : '적 함대';
+    this.ui.renderFleetStatus('opp-fleet-status', oppBoard, oppTitle);
   }
 
   handleGameOver(winnerName, isPositiveVictory = true) {
@@ -2187,6 +2270,11 @@ class GameController {
       if (this.mode === GAME_MODES.PASS_AND_PLAY) {
         const subject = winnerName.endsWith('1') ? `${winnerName}이` : `${winnerName}가`;
         descEl.textContent = `${subject} 상대 함선 4척을 모두 격침했습니다.`;
+      } else if (this.mode === GAME_MODES.VS_AI) {
+        const diffLabel = this.getAIDifficultyLabel();
+        descEl.textContent = isPositiveVictory
+          ? `${diffLabel} AI의 함선 4척을 모두 격침했습니다.`
+          : '내 함대가 모두 격침되었습니다. 상대 배치를 확인해 보세요.';
       } else {
         descEl.textContent = isPositiveVictory
           ? '상대 함선 4척을 모두 격침했습니다.'

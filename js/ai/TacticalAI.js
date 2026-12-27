@@ -1,12 +1,23 @@
-// Smart Tactical AI for Single Player Battleship
+// Smart Tactical AI for Single Player Battleship (Easy / Normal / Hard)
 
-import { GRID_SIZE } from '../config.js';
+import { GRID_SIZE, AI_DIFFICULTIES } from '../config.js';
+
+export function normalizeDifficulty(difficulty) {
+  if (difficulty === AI_DIFFICULTIES.EASY) return AI_DIFFICULTIES.EASY;
+  if (difficulty === AI_DIFFICULTIES.HARD) return AI_DIFFICULTIES.HARD;
+  // Backward compatibility: map legacy 'smart' or unknown values to 'normal'
+  return AI_DIFFICULTIES.NORMAL;
+}
 
 export class TacticalAI {
-  constructor(difficulty = 'smart') {
-    this.difficulty = difficulty;
-    this.targetQueue = []; // Candidate cells prioritized in Target Mode
+  constructor(difficulty = AI_DIFFICULTIES.NORMAL) {
+    this.difficulty = normalizeDifficulty(difficulty);
+    this.targetQueue = []; // Candidate cells prioritized in Target Mode (Normal)
     this.activeHits = [];  // All hits belonging to ships not yet sunk
+  }
+
+  setDifficulty(difficulty) {
+    this.difficulty = normalizeDifficulty(difficulty);
   }
 
   reset() {
@@ -15,7 +26,33 @@ export class TacticalAI {
   }
 
   getNextTarget(opponentBoard) {
-    // Rebuild queue cleanly from active unsunk hits if needed
+    const unshot = opponentBoard.getUnshotCells();
+    if (unshot.length === 0) return null;
+
+    if (this.difficulty === AI_DIFFICULTIES.EASY) {
+      return this.getEasyTarget(opponentBoard, unshot);
+    }
+
+    if (this.difficulty === AI_DIFFICULTIES.HARD) {
+      return this.getHardTarget(opponentBoard, unshot);
+    }
+
+    return this.getNormalTarget(opponentBoard);
+  }
+
+  // Easy: Pure random hunt, and casual ~55% random orthogonal follow-up without line inference
+  getEasyTarget(opponentBoard, unshot) {
+    if (this.activeHits.length > 0 && Math.random() < 0.55) {
+      const neighbors = this.getAdjacentUnshotCells(this.activeHits, opponentBoard);
+      if (neighbors.length > 0) {
+        return neighbors[Math.floor(Math.random() * neighbors.length)];
+      }
+    }
+    return unshot[Math.floor(Math.random() * unshot.length)];
+  }
+
+  // Normal: Checkerboard parity hunt + collinear line pursuit for contiguous hits
+  getNormalTarget(opponentBoard) {
     if (this.activeHits.length > 0 && this.targetQueue.length === 0) {
       this.rebuildTargetQueue(opponentBoard);
     }
@@ -27,7 +64,6 @@ export class TacticalAI {
       }
     }
 
-    // Fallback: ensure no valid orthogonal neighbors around active unsunk hits were missed
     if (this.activeHits.length > 0) {
       const fallback = this.getAdjacentUnshotCells(this.activeHits, opponentBoard);
       if (fallback.length > 0) {
@@ -35,7 +71,108 @@ export class TacticalAI {
       }
     }
 
-    // Otherwise, perform Hunt Mode
+    return this.hunt(opponentBoard);
+  }
+
+  // Hard: Fair Probability Density Heatmap using ONLY public info (shots, unsunk active hits, remaining ship lengths)
+  getHardTarget(opponentBoard, unshot) {
+    const activeHitSet = new Set(this.activeHits.map((h) => `${h.r},${h.c}`));
+    const remainingSizes = opponentBoard.ships
+      .filter((s) => !s.isSunk())
+      .map((s) => s.size);
+    const shipLengths = remainingSizes.length > 0 ? remainingSizes : [2];
+
+    const scores = Array.from({ length: GRID_SIZE }, () => new Float64Array(GRID_SIZE));
+    const isTargetMode = activeHitSet.size > 0;
+
+    // A cell is blocked if it was already shot AND is NOT an active unsunk hit (i.e. MISS or already-SUNK ship)
+    const isBlocked = (r, c) => {
+      const key = `${r},${c}`;
+      return opponentBoard.shotsReceived.has(key) && !activeHitSet.has(key);
+    };
+
+    const scorePlacement = (cells) => {
+      let hitOverlap = 0;
+      let unshotCount = 0;
+      for (let i = 0; i < cells.length; i++) {
+        const { r, c } = cells[i];
+        if (isBlocked(r, c)) return;
+        const key = `${r},${c}`;
+        if (activeHitSet.has(key)) {
+          hitOverlap++;
+        } else {
+          unshotCount++;
+        }
+      }
+
+      if (unshotCount === 0) return;
+      if (isTargetMode && hitOverlap === 0) return;
+
+      // In Target Mode, strongly prioritize placements covering multiple collinear active hits
+      const weight = isTargetMode ? Math.pow(hitOverlap, 3) * 16 : 1;
+      for (let i = 0; i < cells.length; i++) {
+        const { r, c } = cells[i];
+        if (!opponentBoard.shotsReceived.has(`${r},${c}`)) {
+          scores[r][c] += weight;
+        }
+      }
+    };
+
+    for (const len of shipLengths) {
+      // Horizontal placements
+      for (let r = 0; r < GRID_SIZE; r++) {
+        for (let c = 0; c <= GRID_SIZE - len; c++) {
+          const cells = [];
+          for (let k = 0; k < len; k++) cells.push({ r, c: c + k });
+          scorePlacement(cells);
+        }
+      }
+      // Vertical placements
+      for (let r = 0; r <= GRID_SIZE - len; r++) {
+        for (let c = 0; c < GRID_SIZE; c++) {
+          const cells = [];
+          for (let k = 0; k < len; k++) cells.push({ r: r + k, c });
+          scorePlacement(cells);
+        }
+      }
+    }
+
+    // Subtle parity tie-breaker in Hunt Mode based on shortest surviving ship length
+    if (!isTargetMode) {
+      const minLen = Math.min(...shipLengths);
+      if (minLen >= 2) {
+        for (let r = 0; r < GRID_SIZE; r++) {
+          for (let c = 0; c < GRID_SIZE; c++) {
+            if (scores[r][c] > 0 && (r + c) % minLen === 0) {
+              scores[r][c] += 0.25;
+            }
+          }
+        }
+      }
+    }
+
+    let bestScore = 0;
+    let bestCells = [];
+
+    for (const cell of unshot) {
+      const s = scores[cell.r][cell.c];
+      if (s > bestScore + 1e-9) {
+        bestScore = s;
+        bestCells = [cell];
+      } else if (s > 0 && Math.abs(s - bestScore) <= 1e-9) {
+        bestCells.push(cell);
+      }
+    }
+
+    if (bestCells.length > 0) {
+      return bestCells[Math.floor(Math.random() * bestCells.length)];
+    }
+
+    // Defensive fallback if an unusual state yields zero heatmap weight
+    if (isTargetMode) {
+      const adj = this.getAdjacentUnshotCells(this.activeHits, opponentBoard);
+      if (adj.length > 0) return adj[0];
+    }
     return this.hunt(opponentBoard);
   }
 
@@ -43,7 +180,7 @@ export class TacticalAI {
     const unshot = opponentBoard.getUnshotCells();
     if (unshot.length === 0) return null;
 
-    if (this.difficulty === 'easy') {
+    if (this.difficulty === AI_DIFFICULTIES.EASY) {
       const idx = Math.floor(Math.random() * unshot.length);
       return unshot[idx];
     }
@@ -71,7 +208,11 @@ export class TacticalAI {
       }
     }
 
-    this.rebuildTargetQueue(opponentBoard);
+    if (this.difficulty === AI_DIFFICULTIES.NORMAL) {
+      this.rebuildTargetQueue(opponentBoard);
+    } else {
+      this.targetQueue = [];
+    }
   }
 
   rebuildTargetQueue(opponentBoard = null) {
@@ -171,7 +312,7 @@ export class TacticalAI {
     this.reset();
     if (!data || typeof data !== 'object') return;
     if (typeof data.difficulty === 'string') {
-      this.difficulty = data.difficulty;
+      this.difficulty = normalizeDifficulty(data.difficulty);
     }
     const isValidCoord = (p) =>
       p &&
@@ -188,7 +329,7 @@ export class TacticalAI {
     if (Array.isArray(data.targetQueue)) {
       this.targetQueue = data.targetQueue.filter(isValidCoord).map(({ r, c }) => ({ r, c }));
     }
-    if (this.activeHits.length > 0 && this.targetQueue.length === 0) {
+    if (this.difficulty === AI_DIFFICULTIES.NORMAL && this.activeHits.length > 0 && this.targetQueue.length === 0) {
       this.rebuildTargetQueue(opponentBoard);
     }
   }

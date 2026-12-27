@@ -1,4 +1,4 @@
-const CACHE_NAME = 'battleship-v3.0-cache-v7';
+const CACHE_NAME = 'battleship-v3.0-cache-v8';
 const ASSETS_TO_CACHE = [
   'index.html',
   'manifest.json',
