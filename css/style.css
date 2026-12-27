@@ -1242,6 +1242,14 @@ dialog.privacy-dialog::backdrop {
   letter-spacing: 3px;
 }
 
+.room-code-input::placeholder {
+  letter-spacing: 0;
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: rgba(194, 220, 250, 0.72);
+  text-transform: none;
+}
+
 .remote-status {
   min-height: 24px;
 }
@@ -1249,16 +1257,39 @@ dialog.privacy-dialog::backdrop {
 .remote-error {
   color: #ffd4cf;
   font-size: 0.86rem;
-  padding: 10px 12px;
-  border-radius: 10px;
+  line-height: 1.45;
+  padding: 12px 14px;
+  border-radius: 12px;
   background: rgba(255, 75, 62, 0.2);
   border: 1px solid rgba(255, 75, 62, 0.56);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
 }
 
 .remote-connecting {
+  color: #dbeeff;
+  font-size: 0.88rem;
+  line-height: 1.45;
+  padding: 14px 12px;
+  border-radius: 14px;
+  background: rgba(5, 19, 58, 0.72);
+  border: 1px solid rgba(142, 216, 255, 0.42);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.remote-connecting-main {
+  font-weight: 700;
   color: #bceaff;
-  font-size: 0.9rem;
-  padding: 10px;
+}
+
+.remote-connecting-sub {
+  font-size: 0.78rem;
+  color: var(--text-muted);
 }
 
 .code-box {
@@ -1271,6 +1302,30 @@ dialog.privacy-dialog::backdrop {
   flex-direction: column;
   align-items: center;
   gap: 10px;
+}
+
+.room-live-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 800;
+  letter-spacing: 0.2px;
+}
+
+.room-live-pill.pill-ready {
+  background: rgba(56, 226, 160, 0.2);
+  border: 1px solid rgba(56, 226, 160, 0.65);
+  color: #9bf7d2;
+}
+
+.room-live-pill.pill-pending {
+  background: rgba(255, 209, 92, 0.18);
+  border: 1px solid rgba(255, 209, 92, 0.62);
+  color: #ffebb0;
 }
 
 .code-row {
@@ -1288,6 +1343,14 @@ dialog.privacy-dialog::backdrop {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
+.room-share-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: center;
+  width: 100%;
+}
+
 .room-qr-frame {
   background: #ffffff;
   border-radius: 12px;
@@ -1301,7 +1364,7 @@ dialog.privacy-dialog::backdrop {
 
 .sub-info {
   color: var(--text-muted);
-  font-size: 0.82rem;
+  font-size: 0.8rem;
   line-height: 1.45;
 }
 

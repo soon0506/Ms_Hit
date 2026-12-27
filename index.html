@@ -27,8 +27,8 @@
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
   <link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png">
 
-  <!-- PeerJS CDN for P2P Multi-Device Connection -->
-  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" defer></script>
+  <!-- Vendored PeerJS 1.5.4 for P2P Multi-Device Connection -->
+  <script src="js/vendor/peerjs.min.js" defer></script>
 </head>
 <body>
 
@@ -234,12 +234,12 @@
   <dialog id="modal-remote" class="app-dialog" closedby="any" aria-labelledby="remote-dialog-title">
     <div class="overlay-card">
       <h1 id="remote-dialog-title" class="dialog-heading">🌐 2기기 실시간 원격 연결</h1>
-      <p class="sub-text">방을 만들거나 6자리 방 코드 또는 방 QR로 바로 접속하세요.</p>
+      <p class="sub-text">방을 만들거나 상대방의 6자리 방 코드·초대 링크·QR로 바로 접속하세요.</p>
 
       <div class="remote-controls">
         <button id="btn-create-room" type="button" class="btn btn-primary">새 방 만들기 (Create Room)</button>
         <div class="room-join-row">
-          <label for="input-room-code" class="visually-hidden">6자리 방 코드</label>
+          <label for="input-room-code" class="visually-hidden">6자리 방 코드 또는 초대 링크</label>
           <input
             id="input-room-code"
             class="room-code-input selectable"
@@ -248,8 +248,7 @@
             autocomplete="off"
             autocapitalize="characters"
             spellcheck="false"
-            placeholder="6자리 방 코드"
-            maxlength="6"
+            placeholder="방 코드 6자리 / 링크 붙여넣기"
           >
           <button id="btn-join-room" type="button" class="btn btn-primary">접속</button>
         </div>

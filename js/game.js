@@ -3,7 +3,7 @@
 import { GAME_MODES, GRID_SIZE, PRODUCTION_URL } from './config.js';
 import { Board } from './models/Board.js';
 import { TacticalAI } from './ai/TacticalAI.js';
-import { PeerNet } from './network/PeerNet.js';
+import { PeerNet, extractRoomCode } from './network/PeerNet.js';
 import { UIRenderer } from './ui/Render.js';
 import { FXEngine } from './ui/FX.js';
 import { createQRCodeSVG } from './ui/QRCode.js';
@@ -183,10 +183,16 @@ class GameController {
     for (const dialog of document.querySelectorAll('dialog[closedby="any"]')) {
       let pressedOutside = false;
       dialog.addEventListener('pointerdown', (e) => {
-        pressedOutside = isOutsideDialog(e, dialog);
+        pressedOutside =
+          dialog.getAttribute('closedby') === 'any' && isOutsideDialog(e, dialog);
       });
       dialog.addEventListener('pointerup', (e) => {
-        if (pressedOutside && isOutsideDialog(e, dialog) && dialog.open) {
+        if (
+          pressedOutside &&
+          dialog.getAttribute('closedby') === 'any' &&
+          isOutsideDialog(e, dialog) &&
+          dialog.open
+        ) {
           dialog.close();
         }
         pressedOutside = false;
@@ -727,25 +733,36 @@ class GameController {
       this.initPeerNet(true);
     });
 
+    const roomInput = document.getElementById('input-room-code');
     const joinRoomAction = () => {
-      const input = document.getElementById('input-room-code');
-      const raw = (input ? input.value : '').toUpperCase().replace(/[^A-Z0-9]/g, '');
-      if (input) input.value = raw;
-      if (raw.length === 6) {
-        this.initPeerNet(false, raw);
+      const code = extractRoomCode(roomInput ? roomInput.value : '');
+      if (roomInput) roomInput.value = code;
+      if (code.length === 6) {
+        this.initPeerNet(false, code);
       } else {
-        this.renderRemoteError('6자리 영문/숫자 방 코드를 정확히 입력해주세요.');
-        if (input) input.focus();
+        this.renderRemoteError('6자리 영문/숫자 방 코드나 초대 링크를 정확히 입력해주세요.');
+        if (roomInput) roomInput.focus();
       }
     };
 
+    if (roomInput) {
+      roomInput.addEventListener('paste', (e) => {
+        const pasted = e.clipboardData?.getData('text') || '';
+        const extracted = extractRoomCode(pasted);
+        if (extracted.length === 6) {
+          e.preventDefault();
+          roomInput.value = extracted;
+        }
+      });
+      roomInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !e.isComposing) {
+          e.preventDefault();
+          joinRoomAction();
+        }
+      });
+    }
+
     document.getElementById('btn-join-room').addEventListener('click', joinRoomAction);
-    document.getElementById('input-room-code').addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' && !e.isComposing) {
-        e.preventDefault();
-        joinRoomAction();
-      }
-    });
 
     document.getElementById('btn-close-remote').addEventListener('click', () => {
       this.closeDialog('modal-remote');
@@ -755,6 +772,7 @@ class GameController {
     const remoteDialog = document.getElementById('modal-remote');
     if (remoteDialog) {
       remoteDialog.addEventListener('close', () => {
+        this.setRemoteModalDismissLock('idle');
         if (this.currentPhase === 'MODE_SELECT' && this.net && !this.net.connected) {
           this.net.disconnect();
           this.net = null;
@@ -932,7 +950,7 @@ class GameController {
       const rawRoom = params.get('room');
       if (!rawRoom) return;
 
-      const cleanCode = rawRoom.toUpperCase().replace(/[^A-Z0-9]/g, '');
+      const cleanCode = extractRoomCode(rawRoom);
       if (cleanCode.length === 6) {
         if (window.history && typeof window.history.replaceState === 'function') {
           window.history.replaceState(null, '', window.location.pathname);
@@ -2006,18 +2024,223 @@ class GameController {
   showRemoteModal() {
     const statusEl = document.getElementById('remote-status');
     if (statusEl) statusEl.innerHTML = '';
+    this.setRemoteModalDismissLock('idle');
     this.openDialog('modal-remote');
   }
 
-  renderRemoteError(message) {
+  setRemoteModalDismissLock(mode = 'idle') {
+    const dlg = document.getElementById('modal-remote');
+    const closeBtn = document.getElementById('btn-close-remote');
+    if (dlg) {
+      const lock = mode === 'host' || mode === 'guest';
+      dlg.setAttribute('closedby', lock ? 'closerequest' : 'any');
+    }
+    if (closeBtn) {
+      if (mode === 'host') {
+        closeBtn.textContent = '방 닫기 ✕';
+      } else if (mode === 'guest') {
+        closeBtn.textContent = '연결 취소 ✕';
+      } else {
+        closeBtn.textContent = '닫기 ✕';
+      }
+    }
+  }
+
+  renderRemoteError(message, onRetry = null) {
     const statusEl = document.getElementById('remote-status');
     if (!statusEl) return;
     statusEl.innerHTML = '';
+
     const box = document.createElement('div');
     box.className = 'remote-error';
     box.setAttribute('role', 'alert');
-    box.textContent = message;
+
+    const msgEl = document.createElement('p');
+    msgEl.textContent = message;
+    box.appendChild(msgEl);
+
+    if (typeof onRetry === 'function') {
+      const retryBtn = document.createElement('button');
+      retryBtn.type = 'button';
+      retryBtn.className = 'btn btn-tiny btn-primary';
+      retryBtn.textContent = '🔄 다시 시도';
+      retryBtn.addEventListener('click', () => onRetry());
+      box.appendChild(retryBtn);
+    }
+
     statusEl.appendChild(box);
+  }
+
+  renderHostRoomCard(roomCode, state = 'registering') {
+    const statusEl = document.getElementById('remote-status');
+    if (!statusEl) return;
+
+    // If reconnecting an already-shown room card, update only the live status pill cleanly in place
+    const existingCode = document.getElementById('generated-room-code');
+    const existingPill = document.getElementById('host-live-pill');
+    if (existingCode && existingCode.textContent === roomCode && existingPill) {
+      if (state === 'ready') {
+        existingPill.className = 'room-live-pill pill-ready';
+        existingPill.textContent = '🟢 방 열림 · 상대방 입장 대기 중';
+      } else if (state === 'reconnecting') {
+        existingPill.className = 'room-live-pill pill-pending';
+        existingPill.textContent = '🟡 서버 재연결 중... (방 코드 유지됨)';
+      }
+      return;
+    }
+
+    if (state === 'registering') {
+      statusEl.innerHTML = '';
+      const card = document.createElement('div');
+      card.className = 'remote-connecting';
+
+      const main = document.createElement('div');
+      main.className = 'remote-connecting-main';
+      main.textContent = '⏳ 실시간 서버에 방을 여는 중...';
+
+      const sub = document.createElement('div');
+      sub.className = 'remote-connecting-sub';
+      sub.textContent = '서버 등록이 완료되면 6자리 방 코드와 초대 QR이 표시됩니다.';
+
+      card.append(main, sub);
+      statusEl.appendChild(card);
+      return;
+    }
+
+    const { url } = this.getShareBaseUrl();
+    const joinUrl = `${url}?room=${roomCode}`;
+
+    statusEl.innerHTML = '';
+
+    const box = document.createElement('div');
+    box.className = 'code-box';
+
+    const pill = document.createElement('div');
+    pill.id = 'host-live-pill';
+    pill.className = state === 'ready' ? 'room-live-pill pill-ready' : 'room-live-pill pill-pending';
+    pill.textContent =
+      state === 'ready'
+        ? '🟢 방 열림 · 상대방 입장 대기 중'
+        : '🟡 서버 재연결 중... (방 코드 유지됨)';
+
+    const codeRow = document.createElement('div');
+    codeRow.className = 'code-row';
+
+    const codeText = document.createElement('strong');
+    codeText.id = 'generated-room-code';
+    codeText.className = 'code-text selectable';
+    codeText.textContent = roomCode;
+
+    const copyWrap = document.createElement('span');
+    copyWrap.className = 'copy-control';
+
+    const copyBtn = document.createElement('button');
+    copyBtn.type = 'button';
+    copyBtn.className = 'btn btn-tiny';
+    copyBtn.setAttribute('command', '--copy');
+    copyBtn.setAttribute('commandfor', 'generated-room-code');
+    copyBtn.textContent = '📋 코드 복사';
+
+    const copyTip = document.createElement('span');
+    copyTip.className = 'copy-tip';
+    copyTip.setAttribute('role', 'status');
+
+    copyWrap.append(copyBtn, copyTip);
+    codeRow.append(codeText, copyWrap);
+
+    const qrWrap = document.createElement('div');
+    qrWrap.className = 'room-qr-frame';
+    qrWrap.appendChild(createQRCodeSVG(joinUrl, { label: `방 코드 ${roomCode} 자동 입장 QR 코드` }));
+
+    // Hidden selectable join URL target for one-tap invite link copy
+    const hiddenLink = document.createElement('span');
+    hiddenLink.id = 'generated-room-link';
+    hiddenLink.className = 'visually-hidden';
+    hiddenLink.textContent = joinUrl;
+
+    const shareRow = document.createElement('div');
+    shareRow.className = 'room-share-row';
+
+    const linkCopyWrap = document.createElement('span');
+    linkCopyWrap.className = 'copy-control';
+
+    const linkCopyBtn = document.createElement('button');
+    linkCopyBtn.type = 'button';
+    linkCopyBtn.className = 'btn btn-tiny';
+    linkCopyBtn.setAttribute('command', '--copy');
+    linkCopyBtn.setAttribute('commandfor', 'generated-room-link');
+    linkCopyBtn.textContent = '🔗 초대 링크 복사';
+
+    const linkCopyTip = document.createElement('span');
+    linkCopyTip.className = 'copy-tip';
+    linkCopyTip.setAttribute('role', 'status');
+
+    linkCopyWrap.append(linkCopyBtn, linkCopyTip);
+    shareRow.appendChild(linkCopyWrap);
+
+    if (typeof navigator.share === 'function') {
+      const shareBtn = document.createElement('button');
+      shareBtn.type = 'button';
+      shareBtn.className = 'btn btn-tiny btn-primary';
+      shareBtn.textContent = '📤 초대 바로 보내기';
+      shareBtn.addEventListener('click', async () => {
+        try {
+          await navigator.share({
+            title: `배틀쉽 실시간 대전 초대 (${roomCode})`,
+            text: `배틀쉽 방 코드 [${roomCode}]로 바로 입장하세요!`,
+            url: joinUrl
+          });
+        } catch {
+          // User canceled share sheet
+        }
+      });
+      shareRow.appendChild(shareBtn);
+    }
+
+    const info = document.createElement('p');
+    info.className = 'sub-info';
+    info.textContent =
+      '상대방이 입장할 때까지 이 화면을 열어두세요. 초대 링크를 공유하고 돌아와도 방이 자동 유지됩니다.';
+
+    box.append(pill, codeRow, qrWrap, hiddenLink, shareRow, info);
+    statusEl.appendChild(box);
+  }
+
+  renderGuestConnecting(roomCode, attempt = 1, maxAttempts = 8, isRetrying = false) {
+    const statusEl = document.getElementById('remote-status');
+    if (!statusEl) return;
+    statusEl.innerHTML = '';
+
+    const card = document.createElement('div');
+    card.className = 'remote-connecting';
+
+    const main = document.createElement('div');
+    main.className = 'remote-connecting-main';
+    main.textContent = isRetrying
+      ? `⏳ 방 [${roomCode}] 찾는 중... (재시도 ${attempt}/${maxAttempts})`
+      : `⏳ 방 [${roomCode}]에 연결 시도 중...`;
+
+    const sub = document.createElement('div');
+    sub.className = 'remote-connecting-sub';
+    sub.textContent = isRetrying
+      ? '상대방이 카톡 등에서 돌아오는 중이거나 방을 준비 중이면 자동으로 연결됩니다.'
+      : '상대방 기기에서 🟢 방 열림 대기 화면이 켜져 있어야 연결됩니다.';
+
+    const cancelBtn = document.createElement('button');
+    cancelBtn.type = 'button';
+    cancelBtn.className = 'btn btn-tiny';
+    cancelBtn.textContent = '연결 취소';
+    cancelBtn.addEventListener('click', () => {
+      if (this.net && !this.net.connected) {
+        this.net.disconnect();
+        this.net = null;
+      }
+      this.setRemoteModalDismissLock('idle');
+      statusEl.innerHTML = '';
+    });
+
+    card.append(main, sub, cancelBtn);
+    statusEl.appendChild(card);
   }
 
   initPeerNet(isHost, code = null) {
@@ -2026,84 +2249,65 @@ class GameController {
       this.net = null;
     }
 
+    const cleanCode = code ? extractRoomCode(code) : null;
+    this.lastRemoteIntent = { isHost: Boolean(isHost), code: cleanCode };
+
     this.net = new PeerNet(
       (msg) => this.handlePeerMessage(msg),
       (status) => this.handlePeerStatus(status)
     );
 
-    const statusEl = document.getElementById('remote-status');
-    if (!statusEl) return;
-
     if (isHost) {
-      const roomCode = this.net.createRoom();
-      const { url } = this.getShareBaseUrl();
-      const joinUrl = `${url}?room=${roomCode}`;
-
-      statusEl.innerHTML = '';
-
-      const box = document.createElement('div');
-      box.className = 'code-box';
-
-      const codeRow = document.createElement('div');
-      codeRow.className = 'code-row';
-
-      const codeText = document.createElement('strong');
-      codeText.id = 'generated-room-code';
-      codeText.className = 'code-text selectable';
-      codeText.textContent = roomCode;
-
-      const copyWrap = document.createElement('span');
-      copyWrap.className = 'copy-control';
-
-      const copyBtn = document.createElement('button');
-      copyBtn.type = 'button';
-      copyBtn.className = 'btn btn-tiny';
-      copyBtn.setAttribute('command', '--copy');
-      copyBtn.setAttribute('commandfor', 'generated-room-code');
-      copyBtn.textContent = '📋 복사';
-
-      const copyTip = document.createElement('span');
-      copyTip.className = 'copy-tip';
-      copyTip.setAttribute('role', 'status');
-
-      copyWrap.append(copyBtn, copyTip);
-      codeRow.append(codeText, copyWrap);
-
-      const qrWrap = document.createElement('div');
-      qrWrap.className = 'room-qr-frame';
-      qrWrap.appendChild(createQRCodeSVG(joinUrl, { label: `방 코드 ${roomCode} 자동 입장 QR 코드` }));
-
-      const info = document.createElement('p');
-      info.className = 'sub-info';
-      info.textContent = '옆 사람이 위 QR을 스캔하거나 6자리 코드를 입력하면 바로 대전이 시작됩니다!';
-
-      box.append(codeRow, qrWrap, info);
-      statusEl.appendChild(box);
+      this.setRemoteModalDismissLock('host');
+      this.net.createRoom();
     } else {
-      this.net.joinRoom(code);
-      statusEl.innerHTML = '';
-      const connecting = document.createElement('div');
-      connecting.className = 'remote-connecting';
-      connecting.textContent = `방 [${code}]에 연결 시도 중...`;
-      statusEl.appendChild(connecting);
+      this.setRemoteModalDismissLock('guest');
+      this.net.joinRoom(cleanCode || '');
     }
   }
 
   handlePeerStatus(status) {
-    if (status.type === 'CONNECTED') {
+    if (status.type === 'HOST_REGISTERING') {
+      this.setRemoteModalDismissLock('host');
+      this.renderHostRoomCard(status.roomCode, 'registering');
+    } else if (status.type === 'HOST_READY') {
+      this.setRemoteModalDismissLock('host');
+      this.renderHostRoomCard(status.roomCode, 'ready');
+      soundEngine.playRadarPing();
+    } else if (status.type === 'HOST_RECONNECTING') {
+      this.setRemoteModalDismissLock('host');
+      this.renderHostRoomCard(status.roomCode, 'reconnecting');
+    } else if (status.type === 'GUEST_CONNECTING') {
+      this.setRemoteModalDismissLock('guest');
+      this.renderGuestConnecting(status.roomCode, status.attempt, status.maxAttempts, false);
+    } else if (status.type === 'GUEST_RETRYING') {
+      this.setRemoteModalDismissLock('guest');
+      this.renderGuestConnecting(status.roomCode, status.attempt, status.maxAttempts, true);
+    } else if (status.type === 'CONNECTED') {
+      this.setRemoteModalDismissLock('idle');
       this.closeDialog('modal-remote');
       this.startMode(GAME_MODES.REMOTE_P2P, true);
     } else if (status.type === 'ERROR') {
-      this.renderRemoteError(status.message || '연결에 실패했습니다. 다시 시도해주세요.');
+      this.setRemoteModalDismissLock('idle');
+      const intent = this.lastRemoteIntent;
+      const retryFn = intent
+        ? () => this.initPeerNet(intent.isHost, intent.code)
+        : null;
+      this.renderRemoteError(
+        status.message || '연결에 실패했습니다. 다시 시도해주세요.',
+        retryFn
+      );
     } else if (status.type === 'DISCONNECTED') {
       if (this.mode === GAME_MODES.REMOTE_P2P && this.currentPhase !== 'MODE_SELECT') {
         this.isProcessingShot = false;
         const bannerEl = document.getElementById('turn-banner');
         if (bannerEl) {
-          bannerEl.textContent = '⚠️ 상대방과의 연결이 끊어졌습니다. 메뉴로 돌아가 다시 연결해주세요.';
+          bannerEl.textContent = '⚠️ 상대방과의 연결이 끊어졌습니다. 일시정지 → 메인 메뉴에서 다시 연결해주세요.';
         }
         if (this.currentPhase === 'PLACEMENT') {
           this.localFleetReady = false;
+          this.remoteFleetReady = false;
+          this.updatePlacementUI();
           this.showGuideFeedback('⚠️ 상대방과의 연결이 끊어졌습니다.', 'error', 5000);
         }
       }
@@ -2115,9 +2319,14 @@ class GameController {
 
     if (msg.type === 'FLEET_READY') {
       this.remoteFleetReady = true;
-      if (this.currentPhase === 'PLACEMENT' && this.localFleetReady) {
-        this.activePlayerIndex = 0; // Host shoots first
-        this.startBattlePhase();
+      if (this.currentPhase === 'PLACEMENT') {
+        if (this.localFleetReady) {
+          this.activePlayerIndex = 0; // Host shoots first
+          this.startBattlePhase();
+        } else {
+          soundEngine.playRadarPing();
+          this.showGuideFeedback('✅ 상대방 함대 배치 완료! 배치를 마치면 바로 전투가 시작됩니다.', 'ready', 4000);
+        }
       }
       return;
     }
@@ -2187,6 +2396,10 @@ class GameController {
 
     if (msg.type === 'FLEET_REVEAL') {
       this.player2Board.applyFleetLayout(msg.fullFleet);
+      const answerModal = document.getElementById('modal-answer-sheet');
+      if (answerModal && answerModal.open) {
+        this.ui.renderAnswerSheetBoard(this.player2Board);
+      }
       return;
     }
 

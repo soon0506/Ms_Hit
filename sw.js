@@ -1,4 +1,4 @@
-const CACHE_NAME = 'battleship-v2.7-cache-v4';
+const CACHE_NAME = 'battleship-v2.8-cache-v5';
 const ASSETS_TO_CACHE = [
   'index.html',
   'manifest.json',
@@ -7,6 +7,7 @@ const ASSETS_TO_CACHE = [
   'icons/icon-512.png',
   'css/style.css',
   'css/animations.css',
+  'js/vendor/peerjs.min.js',
   'js/config.js',
   'js/audio.js',
   'js/game.js',
@@ -17,8 +18,7 @@ const ASSETS_TO_CACHE = [
   'js/ui/QRCode.js',
   'js/ui/Render.js',
   'js/ui/FX.js',
-  'https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap',
-  'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js'
+  'https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap'
 ];
 
 // Helper: Ensure Response object has NO redirection flag (critical fix for iOS Safari WebKit)
