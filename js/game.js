@@ -7,6 +7,7 @@ import { PeerNet, extractRoomCode } from './network/PeerNet.js';
 import { UIRenderer } from './ui/Render.js';
 import { FXEngine } from './ui/FX.js';
 import { createQRCodeSVG } from './ui/QRCode.js';
+import { QRScannerController, decodeQRFromFile } from './ui/QRScanner.js';
 import { soundEngine } from './audio.js';
 
 const TUTORIAL_SLIDES = [
@@ -156,6 +157,8 @@ class GameController {
 
     this.ai = new TacticalAI('smart');
     this.net = null;
+    this.qrScanner = null;
+    this.matchRound = 1;
     this.ui = new UIRenderer();
     this.fx = new FXEngine('fx-canvas');
 
@@ -262,9 +265,16 @@ class GameController {
   }
 
   closeAllDialogs() {
-    ['modal-pause', 'modal-qr', 'modal-remote', 'modal-gameover', 'modal-answer-sheet', 'modal-tutorial'].forEach(
-      (id) => this.closeDialog(id)
-    );
+    this.stopQRScanner();
+    [
+      'modal-pause',
+      'modal-qr',
+      'modal-qr-scanner',
+      'modal-remote',
+      'modal-gameover',
+      'modal-answer-sheet',
+      'modal-tutorial'
+    ].forEach((id) => this.closeDialog(id));
     this.ui.hidePrivacyOverlay();
     this.isPaused = false;
     this.reopenPauseAfterTutorial = false;
@@ -655,7 +665,7 @@ class GameController {
       this.showRemoteModal();
     });
 
-    // Main Screen QR Share Button
+    // Main Screen QR Share & In-App QR Scanner Buttons
     document.getElementById('btn-open-qr').addEventListener('click', () => {
       this.showQRModal();
     });
@@ -663,6 +673,50 @@ class GameController {
     document.getElementById('btn-close-qr').addEventListener('click', () => {
       this.closeDialog('modal-qr');
     });
+
+    const openScanner = () => this.openQRScannerModal();
+    document.getElementById('btn-scan-room-qr')?.addEventListener('click', openScanner);
+    document.getElementById('btn-remote-scan-qr')?.addEventListener('click', openScanner);
+    document.getElementById('btn-close-scanner')?.addEventListener('click', () => {
+      this.closeDialog('modal-qr-scanner');
+    });
+    document.getElementById('btn-retry-camera')?.addEventListener('click', () => {
+      this.startQRScannerCamera();
+    });
+
+    const scannerDialog = document.getElementById('modal-qr-scanner');
+    if (scannerDialog) {
+      scannerDialog.addEventListener('close', () => {
+        this.stopQRScanner();
+      });
+    }
+
+    const fileInput = document.getElementById('qr-file-input');
+    document.getElementById('btn-scan-from-file')?.addEventListener('click', () => {
+      if (fileInput) fileInput.click();
+    });
+    if (fileInput) {
+      fileInput.addEventListener('change', async (e) => {
+        const file = e.target.files && e.target.files[0];
+        fileInput.value = '';
+        if (!file) return;
+        this.setScannerStatus('사진에서 QR 코드를 분석하는 중...', false, false);
+        try {
+          const decoded = await decodeQRFromFile(file);
+          if (!decoded) {
+            this.setScannerStatus(
+              '사진에서 QR 코드를 찾지 못했습니다. QR이 선명하게 나온 화면을 다시 선택해주세요.',
+              true,
+              true
+            );
+            return;
+          }
+          this.handleScannedQRPayload(decoded, { fromFile: true });
+        } catch {
+          this.setScannerStatus('이미지를 읽는 중 오류가 발생했습니다. 다시 시도해주세요.', true, true);
+        }
+      });
+    }
 
     const nativeShareBtn = document.getElementById('btn-native-share');
     if (nativeShareBtn && typeof navigator.share === 'function') {
@@ -991,6 +1045,83 @@ class GameController {
     this.openDialog('modal-qr');
   }
 
+  setScannerStatus(message, isError = false, showRetryCamera = false) {
+    const statusEl = document.getElementById('qr-scanner-status');
+    const retryBtn = document.getElementById('btn-retry-camera');
+    const viewport = document.querySelector('#modal-qr-scanner .scanner-viewport');
+
+    if (statusEl) {
+      statusEl.textContent = message;
+      statusEl.classList.toggle('status-error', isError);
+    }
+    if (retryBtn) {
+      retryBtn.classList.toggle('hidden', !showRetryCamera);
+    }
+    if (viewport) {
+      viewport.classList.toggle('scanner-paused', isError || showRetryCamera);
+    }
+  }
+
+  openQRScannerModal() {
+    this.setScannerStatus('카메라를 준비하는 중...', false, false);
+    this.openDialog('modal-qr-scanner');
+    this.startQRScannerCamera();
+  }
+
+  startQRScannerCamera() {
+    const videoEl = document.getElementById('qr-scanner-video');
+    if (!videoEl) return;
+
+    this.stopQRScanner();
+    this.qrScanner = new QRScannerController({
+      videoEl,
+      onDecode: (rawValue) => this.handleScannedQRPayload(rawValue, { fromFile: false }),
+      onStateChange: (_state, msg) => {
+        this.setScannerStatus(msg, false, false);
+      },
+      onError: (errMsg) => {
+        this.setScannerStatus(errMsg, true, true);
+      }
+    });
+    this.qrScanner.start();
+  }
+
+  stopQRScanner() {
+    if (this.qrScanner) {
+      this.qrScanner.stop();
+      this.qrScanner = null;
+    }
+    const viewport = document.querySelector('#modal-qr-scanner .scanner-viewport');
+    if (viewport) viewport.classList.add('scanner-paused');
+  }
+
+  handleScannedQRPayload(rawValue, { fromFile = false } = {}) {
+    const code = extractRoomCode(rawValue);
+    if (code.length !== 6) {
+      this.setScannerStatus(
+        '방 초대 QR이 아닙니다. 상대방이 [새 방 만들기]로 띄운 방 QR을 스캔해주세요.',
+        true,
+        fromFile
+      );
+      return false;
+    }
+
+    this.stopQRScanner();
+    soundEngine.playSonarPulse();
+    this.closeDialog('modal-qr-scanner');
+
+    const remoteDlg = document.getElementById('modal-remote');
+    if (remoteDlg && !remoteDlg.open) {
+      this.showRemoteModal();
+    }
+
+    const input = document.getElementById('input-room-code');
+    if (input) input.value = code;
+
+    this.initPeerNet(false, code);
+    return true;
+  }
+
   showTutorialModal() {
     this.tutorialSlideIdx = 0;
     this.renderTutorialSlide();
@@ -1139,7 +1270,8 @@ class GameController {
   startRematch() {
     if (this.mode === GAME_MODES.REMOTE_P2P) {
       if (this.net && this.net.connected) {
-        this.net.send({ type: 'REMATCH_START' });
+        this.matchRound++;
+        this.net.send({ type: 'REMATCH_START', round: this.matchRound });
         this.startMode(GAME_MODES.REMOTE_P2P, true);
       } else {
         this.backToMenu();
@@ -2284,6 +2416,7 @@ class GameController {
       this.setRemoteModalDismissLock('guest');
       this.renderGuestConnecting(status.roomCode, status.attempt, status.maxAttempts, true);
     } else if (status.type === 'CONNECTED') {
+      this.matchRound = 1;
       this.setRemoteModalDismissLock('idle');
       this.closeDialog('modal-remote');
       this.startMode(GAME_MODES.REMOTE_P2P, true);
@@ -2404,6 +2537,9 @@ class GameController {
     }
 
     if (msg.type === 'REMATCH_START') {
+      const incomingRound = Number.isInteger(msg.round) ? msg.round : this.matchRound + 1;
+      if (incomingRound <= this.matchRound) return;
+      this.matchRound = incomingRound;
       this.startMode(GAME_MODES.REMOTE_P2P, true);
     }
   }

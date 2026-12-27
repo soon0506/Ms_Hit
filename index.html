@@ -82,9 +82,14 @@
             <button id="btn-mode-remote" type="button" class="btn btn-large">
               🌐 기기 2대 실시간 연결 (Room Code)
             </button>
-            <button id="btn-open-qr" type="button" class="btn btn-large btn-qr-share">
-              📲 옆 사람에게 QR 공유하기
-            </button>
+            <div class="menu-qr-row">
+              <button id="btn-open-qr" type="button" class="btn btn-large btn-qr-share">
+                📲 QR 공유
+              </button>
+              <button id="btn-scan-room-qr" type="button" class="btn btn-large btn-qr-scan">
+                📷 방 QR 스캔
+              </button>
+            </div>
             <button id="btn-menu-tutorial" type="button" class="btn btn-large btn-subtle">
               📖 초보자 가이드 &amp; 카드 뉴스
             </button>
@@ -252,11 +257,51 @@
           >
           <button id="btn-join-room" type="button" class="btn btn-primary">접속</button>
         </div>
+        <button id="btn-remote-scan-qr" type="button" class="btn btn-qr-scan">
+          📷 카메라로 방 QR 스캔하기
+        </button>
       </div>
 
       <div id="remote-status" class="remote-status" role="status" aria-live="polite"></div>
 
       <button id="btn-close-remote" type="button" class="btn btn-small modal-close-full">닫기 ✕</button>
+    </div>
+  </dialog>
+
+  <!-- In-App Camera QR Scanner Modal (Native BarcodeDetector + jsQR iOS Fallback) -->
+  <dialog id="modal-qr-scanner" class="app-dialog" closedby="any" aria-labelledby="scanner-dialog-title">
+    <div class="overlay-card scanner-card">
+      <div class="modal-badge">IN-APP QR SCANNER</div>
+      <h1 id="scanner-dialog-title" class="dialog-heading">📷 방 QR 코드 스캔</h1>
+      <p class="sub-text">상대방 화면의 방 QR을 비추면 앱 안에서 바로 입장합니다.</p>
+
+      <div class="scanner-viewport">
+        <video id="qr-scanner-video" class="scanner-video" autoplay playsinline muted></video>
+        <div class="scanner-reticle" aria-hidden="true">
+          <span class="reticle-corner corner-tl"></span>
+          <span class="reticle-corner corner-tr"></span>
+          <span class="reticle-corner corner-bl"></span>
+          <span class="reticle-corner corner-br"></span>
+          <span class="scanner-beam"></span>
+        </div>
+      </div>
+
+      <p id="qr-scanner-status" class="scanner-status" role="status" aria-live="polite">
+        카메라를 준비하는 중...
+      </p>
+
+      <div class="scanner-actions">
+        <label for="qr-file-input" class="visually-hidden">QR 코드 사진 파일 선택</label>
+        <input id="qr-file-input" type="file" accept="image/*" class="visually-hidden">
+        <button id="btn-scan-from-file" type="button" class="btn btn-small">
+          🖼️ 사진에서 QR 읽기
+        </button>
+        <button id="btn-retry-camera" type="button" class="btn btn-small btn-primary hidden">
+          🔄 카메라 다시 켜기
+        </button>
+      </div>
+
+      <button id="btn-close-scanner" type="button" class="btn btn-small modal-close-full">닫기 ✕</button>
     </div>
   </dialog>
 

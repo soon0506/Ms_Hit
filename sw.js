@@ -1,4 +1,4 @@
-const CACHE_NAME = 'battleship-v2.8-cache-v5';
+const CACHE_NAME = 'battleship-v2.9-cache-v6';
 const ASSETS_TO_CACHE = [
   'index.html',
   'manifest.json',
@@ -8,6 +8,7 @@ const ASSETS_TO_CACHE = [
   'css/style.css',
   'css/animations.css',
   'js/vendor/peerjs.min.js',
+  'js/vendor/jsQR.min.js',
   'js/config.js',
   'js/audio.js',
   'js/game.js',
@@ -16,6 +17,7 @@ const ASSETS_TO_CACHE = [
   'js/models/Board.js',
   'js/network/PeerNet.js',
   'js/ui/QRCode.js',
+  'js/ui/QRScanner.js',
   'js/ui/Render.js',
   'js/ui/FX.js',
   'https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap'

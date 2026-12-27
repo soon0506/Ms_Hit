@@ -34,9 +34,14 @@ export function extractRoomCode(rawInput) {
   if (!trimmed) return '';
 
   // Support full invite URLs like https://ms-hit.vercel.app/?room=WTFTQT
-  const urlMatch = trimmed.match(/[?&]room=([A-Za-z0-9]{6})\b/i);
+  const urlMatch = trimmed.match(/[?&]room=([A-Za-z0-9]{6})(?:[&#\s]|$)/i);
   if (urlMatch) {
     return urlMatch[1].toUpperCase();
+  }
+
+  // If the scanned/pasted string is a URL without ?room=XXXXXX, do NOT extract domain words like "VERCEL"
+  if (/https?:\/\//i.test(trimmed) || /\.[a-z]{2,}\//i.test(trimmed)) {
+    return '';
   }
 
   // Strip non-alphanumeric characters (spaces, hyphens, colons)

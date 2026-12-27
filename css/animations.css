@@ -104,6 +104,18 @@
   80% { transform: translateX(3px); }
 }
 
+/* QR Scanner Reticle Sweep */
+@keyframes scannerSweep {
+  0%, 100% {
+    transform: translateY(0%);
+    opacity: 0.9;
+  }
+  50% {
+    transform: translateY(100%);
+    opacity: 1;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
